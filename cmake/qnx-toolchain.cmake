@@ -59,9 +59,12 @@ set(CMAKE_RANLIB "${QNX_HOST}/usr/bin/${_qnx_tool_prefix}-ranlib${_exe}" CACHE F
 set(CMAKE_STRIP  "${QNX_HOST}/usr/bin/${_qnx_tool_prefix}-strip${_exe}"  CACHE FILEPATH "strip")
 
 # _QNX_SOURCE exposes the full QNX/POSIX API set in the SDP headers, as the
-# QNX ports do for every library.
-set(CMAKE_C_FLAGS_INIT   "-D_QNX_SOURCE")
-set(CMAKE_CXX_FLAGS_INIT "-D_QNX_SOURCE")
+# QNX ports do for every library. The -V variant is repeated in the flags
+# because some projects run the compiler themselves with only the flags (libpng
+# generates pnglibconf.h that way); without it qcc falls back to its default
+# variant, x86_64.
+set(CMAKE_C_FLAGS_INIT   "-V${_qnx_gcc_variant} -D_QNX_SOURCE")
+set(CMAKE_CXX_FLAGS_INIT "-V${_qnx_gcc_variant} -D_QNX_SOURCE")
 
 # Optional: tune for a specific CPU, e.g. on a Raspberry Pi 5 (Cortex-A76)
 #   -DQNX_CPU_FLAGS="-mcpu=cortex-a76"
