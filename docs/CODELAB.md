@@ -184,9 +184,9 @@ bin/linecheck          # open http://<vm-ip>:8080/ (the baked image already star
 ```
 
 `linecheck` runs a 1 kHz reject-gate loop (QNX timer → pulse → `MsgReceivePulse`, priority 60) next to
-Tesseract (priority 10). Click **Hog all CPUs below gate**: a busy thread at priority 15 on every CPU.
-OCR starves and cartons fail safe, while the gate never misses an actuation. Then click **Priority
-bug**: the same load at priority 70 stalls the gate for 3 seconds. The rule is to give priorities by
+Tesseract (priority 10). Click **Load below gate**: a busy thread at priority 15 on every CPU.
+OCR starves and cartons fail safe, while the gate never misses an actuation. Then click **Load above
+gate**: the same load at priority 70 stalls the gate for 3 seconds. The rule is to give priorities by
 deadline, not by importance.
 
 > **The trap we fell into:** our load first ran at 30, and the dashboard froze. io-sock, QNX's
