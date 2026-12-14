@@ -26,7 +26,7 @@ case "${1:-}" in
   create)
     [ -f "$KEY" ] || ssh-keygen -q -t ed25519 -N '' -f "$KEY"
     mkqnximage --type=qemu --arch=x86_64 --hostname=qnx-linecheck --ram=2G \
-      --ssh-ident="$KEY.pub" --noprompt --clean --build
+      --ssh-ident="$KEY.pub" --sshd-pregen=yes --noprompt --clean --build
     echo "Image ready in $VM. Boot it with: scripts/vm.sh run (or start)"
     ;;
   run)   exec mkqnximage --run ;;
