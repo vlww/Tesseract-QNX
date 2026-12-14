@@ -15,7 +15,8 @@ and proving the port is right.
 
 * An **x86_64 Linux** machine, Ubuntu 22.04 or 24.04. QNX SDP does not run on macOS or ARM hosts; a
   cloud VM works. For full-speed QEMU, make sure `/dev/kvm` exists (on Azure, pick a size with
-  nested virtualization such as `D4s_v5`).
+  nested virtualization such as `D4s_v5`). Without KVM everything still works, only slower: this
+  project was built and tested on an Azure VM with no KVM, using the steps in section 5.
 * A free **QNX Everywhere** license: request it at <https://www.qnx.com/getqnx>, then accept and deploy
   it to yourself in the myQNX License Manager.
 * **QNX Software Center** → install **QNX SDP 8.0**.
