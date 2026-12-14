@@ -31,7 +31,7 @@ case "${1:-}" in
     ;;
   run)   exec mkqnximage --run ;;
   start)
-    nohup mkqnximage --run </dev/null >"$VM/console.log" 2>&1 &
+    setsid nohup mkqnximage --run </dev/null >"$VM/console.log" 2>&1 &
     echo "booting (console log: $VM/console.log); waiting for an IP..."
     for _ in $(seq 1 90); do
       ip="$(vm_ip)"
