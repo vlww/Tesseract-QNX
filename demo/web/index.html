@@ -20,135 +20,122 @@
     --belt: #2e3431;
     --kraft: #bfa27a;
     --alarm: #c42d24;
-    --ok: #2c6b47;
     --caution: #d99c17;
     --font: "Archivo", "Helvetica Neue", Arial, sans-serif;
   }
   * { box-sizing: border-box; }
   html, body { margin: 0; background: var(--ground); color: var(--ink); }
-  body { font: 400 14px/1.45 var(--font); font-variant-numeric: tabular-nums; min-width: 1100px; }
+  body {
+    font: 400 14px/1.4 var(--font); font-variant-numeric: tabular-nums;
+    height: 100vh; min-height: 640px; min-width: 1100px;
+    display: grid; grid-template-rows: auto minmax(200px, 1fr) auto;
+  }
   button, input { font: inherit; color: inherit; }
 
-  /* top bar */
-  .bar { display: flex; align-items: baseline; gap: 40px; padding: 16px 28px 0; }
+  .bar { display: flex; align-items: baseline; gap: 36px; padding: 14px 28px 0; }
   .mark { font-size: 22px; font-weight: 800; font-stretch: 125%; letter-spacing: -.01em; }
-  .mark small { font-size: 13px; font-weight: 500; font-stretch: 100%; color: var(--ink2); margin-left: 8px; letter-spacing: 0; }
-  .batch { display: flex; gap: 28px; color: var(--ink2); }
-  .batch b { color: var(--ink); font-weight: 600; margin-left: 6px; }
-  .conn { margin-left: auto; display: flex; align-items: center; gap: 8px; color: var(--ink2); font-size: 13px; }
-  .conn i { width: 8px; height: 8px; border-radius: 50%; background: var(--rule); }
-  .conn.on i { background: var(--ink); }
+  .batch { display: flex; gap: 22px; font-weight: 600; }
+  .batch span { color: var(--ink2); font-weight: 400; margin-right: 6px; }
+  .sys { margin-left: auto; color: var(--ink2); font-size: 13px; display: flex; gap: 18px; }
 
-  /* the line */
-  #line { display: block; width: 100%; height: 300px; }
+  #line { display: block; width: 100%; height: 100%; min-height: 0; }
 
-  /* lower deck */
-  .deck { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, .9fr) minmax(0, 1fr); gap: 2px; background: var(--rule); border-top: 2px solid var(--ink); }
-  .deck > section { background: var(--panel); padding: 18px 24px 20px; min-width: 0; }
-  h2 { margin: 0 0 12px; font-size: 15px; font-weight: 700; display: flex; align-items: baseline; gap: 12px; }
-  h2 .aside { margin-left: auto; font-size: 13px; font-weight: 400; color: var(--ink2); }
+  .deck { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr) minmax(0, 1fr); gap: 2px; background: var(--rule); border-top: 2px solid var(--ink); }
+  .deck > section { background: var(--panel); padding: 18px 24px; min-width: 0; display: flex; flex-direction: column; }
 
-  #cam { display: block; width: 100%; aspect-ratio: 820 / 440; background: var(--belt); }
-  .budget { margin-top: 12px; height: 4px; background: var(--rule); position: relative; }
+  #cam { display: block; width: 100%; aspect-ratio: 820 / 440; max-height: 36vh; object-fit: contain; background: var(--belt); }
+  .budget { margin-top: 10px; height: 4px; background: var(--rule); position: relative; }
   .budget div { position: absolute; inset: 0 auto 0 0; width: 0; background: var(--ink); transition: width .25s; }
   .budget.late div { background: var(--alarm); }
-  .budget-l { display: flex; justify-content: space-between; margin-top: 6px; font-size: 13px; color: var(--ink2); }
+  .budget-l { display: flex; justify-content: space-between; margin-top: 5px; font-size: 13px; color: var(--ink2); }
+  .rate { display: flex; align-items: center; gap: 12px; margin-top: auto; padding-top: 14px; font-size: 13px; color: var(--ink2); }
+  .rate input { flex: 1; accent-color: var(--ink); }
+  .rate output { color: var(--ink); font-weight: 600; min-width: 58px; }
 
-  .fields { display: grid; grid-template-columns: auto 1fr auto; column-gap: 16px; row-gap: 2px; align-items: baseline; }
+  .fields { display: grid; grid-template-columns: 34px 1fr; column-gap: 14px; align-items: baseline; margin: 0; }
   .fields dt { color: var(--ink2); font-size: 13px; }
-  .fields dd { margin: 0; font-size: 30px; font-weight: 600; font-stretch: 75%; letter-spacing: .01em; }
-  .fields .want { font-size: 13px; color: var(--ink2); text-align: right; }
+  .fields dd { margin: 0; font-size: 30px; line-height: 1.25; font-weight: 600; font-stretch: 75%; letter-spacing: .01em; }
   .fields dd.bad { color: var(--alarm); }
-  .verdict { margin: 20px 0 4px; font-size: 64px; line-height: 1; font-weight: 800; font-stretch: 62%; letter-spacing: .02em; color: var(--rule); }
+  .verdict { margin: 14px 0 2px; font-size: 64px; line-height: 1; font-weight: 800; font-stretch: 62%; letter-spacing: .02em; color: var(--rule); }
   .verdict.pass { color: var(--ink); }
   .verdict.reject { color: var(--alarm); }
-  .why { min-height: 21px; color: var(--ink2); }
+  .why { min-height: 20px; color: var(--alarm); }
 
-  #lat { display: block; width: 100%; height: 118px; }
-  .gate-nums { display: flex; gap: 28px; margin: 6px 0 16px; font-size: 13px; color: var(--ink2); }
-  .gate-nums b { color: var(--ink); font-weight: 600; font-size: 15px; margin-left: 4px; }
-  .gate-nums .hot b { color: var(--alarm); }
+  #log { list-style: none; margin: auto 0 0; padding: 12px 0 0; font-size: 13px; color: var(--ink2); }
+  #log li { display: grid; grid-template-columns: 44px 1fr; gap: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #log li.reject span:last-child, #log li.escape { color: var(--alarm); }
+  #log li.missed span:last-child { color: var(--caution); }
+  #log li.note { display: block; color: var(--ink); }
 
-  .ladder { position: relative; height: 196px; }
-  .rung { position: absolute; left: 0; right: 0; height: 26px; display: grid; grid-template-columns: 38px 1fr auto; align-items: center; gap: 10px; padding-right: 8px; transition: top .45s cubic-bezier(.3, .7, .2, 1); font-size: 14px; }
+  .gate-top { display: flex; align-items: baseline; gap: 22px; font-size: 13px; color: var(--ink2); }
+  .gate-top b { color: var(--ink); font-weight: 600; font-size: 15px; margin-left: 5px; }
+  .gate-top .hot b { color: var(--alarm); }
+  #lat { display: block; width: 100%; height: 92px; margin: 8px 0 12px; }
+
+  .ladder { position: relative; height: 180px; }
+  .rung { position: absolute; left: 0; right: 0; height: 26px; display: grid; grid-template-columns: 34px 1fr auto; align-items: center; gap: 10px; padding-right: 8px; transition: top .45s cubic-bezier(.3, .7, .2, 1); }
   .rung .p { text-align: right; font-weight: 700; font-stretch: 75%; font-size: 16px; }
-  .rung .s { color: var(--ink2); font-size: 13px; }
+  .rung .s { font-size: 13px; }
   .rung.gate { background: var(--ink); color: var(--panel); }
-  .rung.gate .s { color: var(--rule); }
-  .rung.ext { color: var(--ink2); }
-  .rung.load { color: var(--ink2); }
+  .rung.ext, .rung.load { color: var(--ink2); }
   .rung.load.on { background: var(--caution); color: var(--ink); }
-  .rung.load.on .s { color: var(--ink); }
   .rung.load.bug { background: var(--alarm); color: #fff; }
-  .rung.load.bug .s { color: #fff; }
 
-  .modes { display: grid; grid-template-columns: repeat(3, 1fr); margin-top: 14px; border: 1.5px solid var(--ink); }
+  .modes { display: grid; grid-template-columns: repeat(3, 1fr); margin-top: auto; border: 1.5px solid var(--ink); }
   .modes button { background: transparent; border: 0; border-left: 1.5px solid var(--ink); padding: 9px 6px; cursor: pointer; font-weight: 600; font-size: 13px; }
   .modes button:first-child { border-left: 0; }
   .modes button:hover { background: var(--ground); }
   .modes button[aria-pressed="true"] { background: var(--ink); color: var(--panel); }
   .modes button.danger[aria-pressed="true"] { background: var(--alarm); color: #fff; }
+  .plain { background: transparent; border: 1.5px solid var(--ink); padding: 4px 10px; cursor: pointer; font-weight: 600; }
   button:focus-visible, input:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 
-  /* footer row */
-  .foot { display: grid; grid-template-columns: minmax(0, 2.05fr) minmax(0, 1fr); gap: 2px; background: var(--rule); border-top: 2px solid var(--rule); }
-  .foot > div { background: var(--panel); padding: 12px 24px 16px; }
-  #log { list-style: none; margin: 0; padding: 0; height: 104px; overflow: hidden; font-size: 13px; }
-  #log li { display: grid; grid-template-columns: 76px 56px 64px 1fr; gap: 8px; color: var(--ink2); }
-  #log li b { font-weight: 600; color: var(--ink); }
-  #log li.reject b, #log li.escape { color: var(--alarm); }
-  #log li.missed b { color: var(--caution); }
-  #log li.note { display: block; color: var(--ink); }
-  .rate { display: flex; align-items: center; gap: 12px; font-size: 13px; color: var(--ink2); }
-  .rate input { flex: 1; accent-color: var(--ink); }
-  .rate output { color: var(--ink); font-weight: 600; min-width: 64px; }
-  .rate button { background: transparent; border: 1.5px solid var(--ink); padding: 5px 10px; cursor: pointer; font-weight: 600; }
-  .sys { margin-top: 14px; font-size: 13px; color: var(--ink2); }
-
-  .offline { position: fixed; inset: auto 0 0 0; padding: 12px 28px; background: var(--alarm); color: #fff; font-weight: 600; display: none; }
+  .offline { position: fixed; inset: auto 0 0 0; padding: 10px 28px; background: var(--alarm); color: #fff; font-weight: 600; display: none; }
   @media (max-width: 1100px) {
-    body { min-width: 0; }
-    .deck, .foot { grid-template-columns: 1fr; }
-    .batch { display: none; }
+    body { min-width: 0; height: auto; grid-template-rows: auto 300px auto; }
+    .deck { grid-template-columns: 1fr; }
   }
 </style>
 </head>
 <body>
 <header class="bar">
-  <div class="mark">linecheck<small>Tesseract OCR on QNX</small></div>
+  <div class="mark">linecheck</div>
   <div class="batch" id="batch"></div>
-  <div class="conn" id="conn"><i></i><span id="connTxt">Connecting</span></div>
+  <div class="sys" id="sys"></div>
 </header>
 
-<canvas id="line" aria-label="Conveyor: cartons pass the camera, then the reject gate"></canvas>
+<canvas id="line" aria-label="Conveyor: camera, then reject gate"></canvas>
 
 <div class="deck">
   <section>
-    <h2>Camera <span class="aside" id="camInfo"></span></h2>
-    <canvas id="cam" width="820" height="440"></canvas>
+    <canvas id="cam" width="820" height="440" aria-label="Last label read"></canvas>
     <div class="budget" id="budget"><div></div></div>
-    <div class="budget-l"><span id="ocrMs">Read time</span><span id="deadline"></span></div>
-  </section>
-
-  <section>
-    <h2>Read <span class="aside" id="conf"></span></h2>
-    <dl class="fields">
-      <dt>Lot</dt><dd id="vLot">–</dd><span class="want" id="wLot"></span>
-      <dt>Expiry</dt><dd id="vExp">–</dd><span class="want" id="wExp"></span>
-      <dt>Serial</dt><dd id="vSn">–</dd><span class="want">check digit</span>
-    </dl>
-    <div class="verdict" id="verdict">Waiting</div>
-    <div class="why" id="why"></div>
-  </section>
-
-  <section>
-    <h2>Reject gate <span class="aside" id="tick"></span></h2>
-    <canvas id="lat" aria-label="Gate wake-up delay over the last minute"></canvas>
-    <div class="gate-nums">
-      <span id="nNow">Now<b>–</b></span>
-      <span id="nMax">Worst<b>–</b></span>
-      <span id="nLate">Late actuations<b>0</b></span>
+    <div class="budget-l"><span id="ocrMs"></span><span id="deadline"></span></div>
+    <div class="rate">
+      <input type="range" id="speed" min="200" max="3000" step="50" value="1500" aria-label="Time between cartons">
+      <output id="speedTxt">1500 ms</output>
+      <button class="plain" id="reset">Reset</button>
     </div>
+  </section>
+
+  <section>
+    <dl class="fields">
+      <dt>Lot</dt><dd id="vLot">–</dd>
+      <dt>Exp</dt><dd id="vExp">–</dd>
+      <dt>SN</dt><dd id="vSn">–</dd>
+    </dl>
+    <div class="verdict" id="verdict">–</div>
+    <div class="why" id="why"></div>
+    <ul id="log"></ul>
+  </section>
+
+  <section>
+    <div class="gate-top">
+      <span id="nNow">Gate delay<b>–</b></span>
+      <span id="nMax">max<b>–</b></span>
+      <span id="nLate">late<b>0</b></span>
+    </div>
+    <canvas id="lat" aria-label="Gate wake-up delay, last minute"></canvas>
     <div class="ladder" id="ladder"></div>
     <div class="modes" role="group" aria-label="CPU load">
       <button id="m0" aria-pressed="true">Normal</button>
@@ -157,27 +144,15 @@
     </div>
   </section>
 </div>
-
-<div class="foot">
-  <div><ul id="log"></ul></div>
-  <div>
-    <div class="rate">
-      <label for="speed">Carton every</label>
-      <input type="range" id="speed" min="200" max="3000" step="50" value="1500">
-      <output id="speedTxt">1500 ms</output>
-      <button id="reset">Reset counts</button>
-    </div>
-    <div class="sys" id="sys"></div>
-  </div>
-</div>
-<div class="offline" id="offline">Lost the connection to linecheck. Retrying.</div>
+<div class="offline" id="offline">Disconnected. Retrying.</div>
 
 <script>
 "use strict";
 const $ = (id) => document.getElementById(id);
-const FONT = getComputedStyle(document.documentElement).getPropertyValue("--font");
-const C = Object.fromEntries(["ground", "panel", "ink", "ink2", "rule", "belt", "kraft", "alarm", "ok", "caution"]
-  .map((k) => [k, getComputedStyle(document.documentElement).getPropertyValue("--" + k).trim()]));
+const css = getComputedStyle(document.documentElement);
+const FONT = css.getPropertyValue("--font");
+const C = Object.fromEntries(["ground", "panel", "ink", "ink2", "rule", "belt", "kraft", "alarm", "caution"]
+  .map((k) => [k, css.getPropertyValue("--" + k).trim()]));
 const state = {
   hello: null, parts: new Map(), images: new Map(), current: null, lat: [],
   stress: 0, period: 1500, transit: 3500, stats: null, flashAt: -1e9,
@@ -186,8 +161,8 @@ const state = {
 // ---------------------------------------------------------------- events --
 function connect() {
   const es = new EventSource("/events");
-  es.onopen = () => { $("conn").classList.add("on"); $("connTxt").textContent = "Live"; $("offline").style.display = "none"; };
-  es.onerror = () => { $("conn").classList.remove("on"); $("connTxt").textContent = "Offline"; $("offline").style.display = "block"; };
+  es.onopen = () => { $("offline").style.display = "none"; };
+  es.onerror = () => { $("offline").style.display = "block"; };
   es.onmessage = (m) => { try { handle(JSON.parse(m.data)); } catch (err) { console.error(err, m.data); } };
 }
 function handle(e) {
@@ -201,11 +176,10 @@ function handle(e) {
 
 function onHello(h) {
   state.hello = h; state.period = h.period_ms; state.transit = h.transit_ms;
-  $("batch").innerHTML = `<span>Batch<b>${h.batch.product}</b></span><span>Lot<b>${h.batch.lot}</b></span><span>Expiry<b>${h.batch.exp}</b></span>`;
-  $("wLot").textContent = h.batch.lot; $("wExp").textContent = h.batch.exp;
-  $("deadline").textContent = `Deadline ${h.transit_ms} ms`;
-  $("tick").textContent = `${1e6 / h.tick_us} Hz, woken by a QNX timer pulse`;
-  $("sys").textContent = `${h.system}, ${h.cpus} CPU${h.cpus > 1 ? "s" : ""}. Tesseract ${h.tesseract}.` + (h.rt ? "" : " Running without real-time priorities (not root).");
+  $("batch").innerHTML = `<div>${h.batch.product}</div><div><span>Lot</span>${h.batch.lot}</div><div><span>Exp</span>${h.batch.exp}</div>`;
+  const sys = h.system.replace(/ x86pc| aarch64le/, "");
+  $("sys").innerHTML = `<span>${sys}</span><span>Tesseract ${h.tesseract.split("-")[0]}</span>` + (h.rt ? "" : "<span>no RT priorities</span>");
+  $("deadline").textContent = `${h.transit_ms} ms`;
   $("speed").value = h.period_ms; $("speedTxt").textContent = `${h.period_ms} ms`;
   buildLadder();
 }
@@ -235,64 +209,69 @@ function onOcr(e) {
 function onGate(e) {
   const p = state.parts.get(e.id);
   if (p) { p.status = e.action === "REJECT" ? "reject" : e.action === "MISSED" ? "missed" : "pass"; p.gateAt = performance.now(); }
+  if (e.action === "PASS" && e.correct) return; // only exceptions go in the log
   const li = document.createElement("li");
-  const act = { PASS: "shipped", REJECT: "rejected", MISSED: "missed" }[e.action] || e.action.toLowerCase();
   li.className = e.action === "REJECT" ? "reject" : e.action === "MISSED" ? "missed" : "";
-  let why;
-  if (/no verdict/.test(e.why || "")) why = "No read before the gate, rejected to be safe" + (e.correct ? "" : " (carton was good)");
-  else why = sentence(e.why || "");
-  if (!e.correct && e.action !== "REJECT") { li.className += " escape"; why += " Bad carton shipped."; }
-  else if (!e.correct && !/no verdict/.test(e.why || "")) why += " Carton was good.";
-  li.innerHTML = `<span>${new Date().toLocaleTimeString([], { hour12: false })}</span><span>${e.id}</span><b>${act}</b><span></span>`;
+  let why = /no verdict/.test(e.why || "") ? "No read in time, rejected" : shortWhy(e.why || "");
+  if (!e.correct && e.action !== "REJECT") { li.className = "escape"; why = "Bad carton shipped"; }
+  else if (!e.correct && !/no verdict/.test(e.why || "")) why += " (was good)";
+  li.innerHTML = `<span>${e.id}</span><span></span>`;
   li.lastChild.textContent = why;
   addLog(li);
 }
 
 function note(msg) {
   const li = document.createElement("li"); li.className = "note";
-  const prio = (msg.match(/prio (\d+)/) || [])[1];
-  li.textContent = msg === "stress: off" ? "CPU load off"
-    : /PRIORITY BUG/.test(msg) ? `CPU load above the gate, priority ${prio}, for 3 s`
-    : /below the gate/.test(msg) ? `CPU load below the gate, priority ${prio}`
+  li.textContent = msg === "stress: off" ? "Load off"
+    : /PRIORITY BUG/.test(msg) ? "Load above the gate for 3 s"
+    : /below the gate/.test(msg) ? "Load below the gate"
     : msg;
   addLog(li);
 }
-function addLog(li) { const l = $("log"); l.prepend(li); while (l.children.length > 5) l.lastChild.remove(); }
+function addLog(li) { const l = $("log"); l.prepend(li); while (l.children.length > 4) l.lastChild.remove(); }
 
 function onStats(s) {
   state.stats = s; state.stress = s.stress; state.period = s.period_ms;
   state.lat.push(s.late_win_max_us); if (state.lat.length > 240) state.lat.shift();
-  $("nNow").innerHTML = `Now<b>${fmtT(s.late_win_max_us)}</b>`;
-  $("nMax").innerHTML = `Worst<b>${fmtT(s.late_max_us)}</b>`;
-  $("nLate").innerHTML = `Late actuations<b>${s.gate_misses}</b>`;
+  $("nNow").innerHTML = `Gate delay<b>${fmtT(s.late_win_max_us)}</b>`;
+  $("nMax").innerHTML = `max<b>${fmtT(s.late_max_us)}</b>`;
+  $("nLate").innerHTML = `late<b>${s.gate_misses}</b>`;
   $("nLate").classList.toggle("hot", s.gate_misses > 0);
   $("nNow").classList.toggle("hot", state.hello && s.late_win_max_us > state.hello.tick_us);
   ["m0", "m1", "m2"].forEach((b, i) => $(b).setAttribute("aria-pressed", String(s.stress === i)));
-  $("camInfo").textContent = s.ocr_p50 ? `Median read ${s.ocr_p50.toFixed(0)} ms` : "";
   placeLadder();
   drawLat();
 }
 
 const fmtT = (us) => us >= 1e6 ? `${(us / 1e6).toFixed(2)} s` : us >= 1000 ? `${(us / 1000).toFixed(us >= 1e4 ? 0 : 1)} ms` : `${us.toFixed(us < 10 ? 1 : 0)} µs`;
+const sentence = (s) => s ? s.charAt(0).toUpperCase() + s.slice(1) : "";
 
 // --------------------------------------------------------------- reading --
 function showRead(e) {
   const b = state.hello.batch;
-  const set = (id, val, good) => { const el = $(id); el.textContent = val || "unreadable"; el.className = good ? "" : "bad"; };
+  const set = (id, val, good) => { const el = $(id); el.textContent = val || "?"; el.className = good ? "" : "bad"; };
   set("vLot", e.fields.lot, e.fields.lot === b.lot);
   set("vExp", e.fields.exp, e.fields.exp === b.exp);
   set("vSn", e.fields.sn, e.fields.sn && !/check digit/.test(e.reason));
-  const v = $("verdict");
-  v.textContent = e.verdict === "PASS" ? "Pass" : "Reject";
-  v.className = "verdict " + (e.verdict === "PASS" ? "pass" : "reject");
-  $("why").textContent = e.verdict === "PASS" ? "Matches the batch record." : sentence(e.reason);
-  $("conf").textContent = e.ocr.mean_conf != null ? `Confidence ${e.ocr.mean_conf}%` : "";
+  const pass = e.verdict === "PASS";
+  $("verdict").textContent = pass ? "Pass" : "Reject";
+  $("verdict").className = "verdict " + (pass ? "pass" : "reject");
+  $("why").textContent = pass ? "" : shortWhy(e.reason);
   const ms = e.ocr.ok ? e.ocr.ms : 0;
   $("budget").classList.toggle("late", !e.in_time);
   $("budget").firstElementChild.style.width = `${Math.min(100, 100 * ms / state.transit)}%`;
-  $("ocrMs").textContent = e.in_time ? `Read in ${ms.toFixed(0)} ms` : `Read in ${ms.toFixed(0)} ms, too late for the gate`;
+  $("ocrMs").textContent = `${ms.toFixed(0)} ms`;
 }
-const sentence = (s) => s ? s.charAt(0).toUpperCase() + s.slice(1) + (/[.!]$/.test(s) ? "" : ".") : "";
+// "lot K7Q2219 does not match batch K7Q2291" -> "Wrong lot"
+function shortWhy(r) {
+  if (!r) return "";
+  if (/^lot/.test(r)) return "Wrong lot";
+  if (/^exp/.test(r)) return "Wrong expiry";
+  if (/check digit/.test(r)) return "Bad check digit";
+  if (/unreadable/.test(r)) return "Unreadable";
+  if (/gate fired late/.test(r)) return "Gate late, not checked";
+  return sentence(r);
+}
 
 function drawCam() {
   const c = $("cam"), g = c.getContext("2d");
@@ -302,34 +281,27 @@ function drawCam() {
   const sx = c.width / im.naturalWidth, sy = c.height / im.naturalHeight;
   g.drawImage(im, 0, 0, c.width, c.height);
   const roi = state.hello.roi;
-  g.strokeStyle = "rgba(30,35,33,.55)"; g.lineWidth = 1.5; g.setLineDash([6, 5]);
+  g.strokeStyle = "rgba(30,35,33,.5)"; g.lineWidth = 1.5; g.setLineDash([6, 5]);
   g.strokeRect(roi[0] * c.width, roi[1] * c.height, roi[2] * c.width, roi[3] * c.height); g.setLineDash([]);
   const bad = e.verdict !== "PASS";
-  g.font = `600 13px ${FONT}`;
   for (const w of (e.ocr.words || [])) {
     if (!/[A-Za-z0-9]/.test(w.t)) continue;
     const x = w.x * sx - 3, y = w.y * sy - 3, ww = w.w * sx + 6, hh = w.h * sy + 6;
-    const col = w.conf < 60 ? C.caution : bad ? C.alarm : C.ink;
-    g.strokeStyle = col; g.lineWidth = 2; g.strokeRect(x, y, ww, hh);
-    const tag = `${Math.round(w.conf)}`;
-    const tw = g.measureText(tag).width + 8;
-    g.fillStyle = col; g.fillRect(x + ww - tw, y - 17, tw, 17);
-    g.fillStyle = "#fff"; g.fillText(tag, x + ww - tw + 4, y - 4);
+    g.strokeStyle = w.conf < 60 ? C.caution : bad ? C.alarm : C.ink; g.lineWidth = 2; g.strokeRect(x, y, ww, hh);
   }
 }
 
 // --------------------------------------------------------- priority list --
 function rungs() {
-  const p = state.hello.prio, qnx = /^QNX/.test(state.hello.system);
-  const loadPrio = state.stress === 2 ? p.bug : p.stress;
+  const p = state.hello.prio, qnx = /^QNX/.test(state.hello.system), s = state.stats || {};
   const list = [
-    { k: "gate", p: p.gate, name: "Reject gate", s: "1 kHz" },
-    { k: "cam", p: p.camera, name: "Camera trigger", s: "" },
-    { k: "web", p: p.web, name: "This dashboard", s: "" },
-    { k: "load", p: loadPrio, name: "CPU load", s: "one thread per CPU" },
-    { k: "ocr", p: p.ocr, name: "Tesseract", s: "" },
+    { k: "gate", p: p.gate, name: "Gate", s: state.stress === 2 ? "starved" : "" },
+    { k: "cam", p: p.camera, name: "Camera", s: "" },
+    { k: "web", p: p.web, name: "Web", s: "" },
+    { k: "load", p: state.stress === 2 ? p.bug : p.stress, name: "Load", s: state.stress ? "spinning" : "" },
+    { k: "ocr", p: p.ocr, name: "OCR", s: s.ocr_queue ? `${s.ocr_queue} queued` : "" },
   ];
-  if (qnx) list.push({ k: "ext", p: 21, name: "Network stack", s: "io-sock" });
+  if (qnx) list.push({ k: "ext", p: 21, name: "io-sock", s: "" });
   return list.sort((a, b) => b.p - a.p);
 }
 function buildLadder() {
@@ -337,7 +309,7 @@ function buildLadder() {
   for (const r of rungs()) {
     const d = document.createElement("div");
     d.className = `rung ${r.k}`; d.id = `r-${r.k}`;
-    d.innerHTML = `<span class="p"></span><span class="n">${r.name}</span><span class="s">${r.s}</span>`;
+    d.innerHTML = `<span class="p"></span><span>${r.name}</span><span class="s"></span>`;
     l.appendChild(d);
   }
   placeLadder();
@@ -345,18 +317,11 @@ function buildLadder() {
 function placeLadder() {
   if (!state.hello || !$("r-gate")) return;
   rungs().forEach((r, i) => {
-    const d = $(`r-${r.k}`); d.style.top = `${i * 32}px`; d.querySelector(".p").textContent = r.p;
+    const d = $(`r-${r.k}`); d.style.top = `${i * 30}px`;
+    d.querySelector(".p").textContent = r.p; d.querySelector(".s").textContent = r.s;
   });
-  const load = $("r-load");
-  load.classList.toggle("on", state.stress === 1); load.classList.toggle("bug", state.stress === 2);
-  load.querySelector(".s").textContent = state.stress ? "spinning on every CPU" : "off";
-  const s = state.stats;
-  if (s) {
-    $("r-ocr").querySelector(".s").textContent = s.ocr_queue ? `${s.ocr_queue} labels waiting` : "idle";
-    $("r-cam").querySelector(".s").textContent = `every ${s.period_ms} ms`;
-    $("r-web").querySelector(".s").textContent = `${s.clients} viewer${s.clients === 1 ? "" : "s"}`;
-    $("r-gate").querySelector(".s").textContent = state.stress === 2 ? "starved" : "1 kHz";
-  }
+  $("r-load").classList.toggle("on", state.stress === 1);
+  $("r-load").classList.toggle("bug", state.stress === 2);
 }
 
 // -------------------------------------------------------------- the line --
@@ -364,11 +329,13 @@ function drawLine(now) {
   const c = $("line"), dpr = window.devicePixelRatio || 1, W = c.clientWidth, H = c.clientHeight;
   if (c.width !== Math.round(W * dpr) || c.height !== Math.round(H * dpr)) { c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); }
   const g = c.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
-  const beltY = 176, x0 = Math.round(W * 0.15), xg = Math.round(W * 0.64), xEnd = W - 28;
+  const beltY = Math.round(H * 0.58), top = Math.round(H * 0.14);
+  const x0 = Math.round(W * 0.15), xg = Math.round(W * 0.64), xEnd = W - 28;
   const speed = (xg - x0) / state.transit; // px per ms
   const s = state.stats || {};
+  const stalled = state.stress === 2;
 
-  // frame legs
+  // legs
   g.fillStyle = C.rule;
   for (let x = 60; x < W - 40; x += 260) if (Math.abs(x - xg) > 90) g.fillRect(x, beltY + 30, 10, H - beltY - 30);
 
@@ -381,50 +348,46 @@ function drawLine(now) {
     g.moveTo(x + Math.cos(ang) * (rr - 2), beltY + 18 + Math.sin(ang) * (rr - 2));
     g.lineTo(x - Math.cos(ang) * (rr - 2), beltY + 18 - Math.sin(ang) * (rr - 2)); g.stroke();
   }
-  // belt, broken by the gate flap
+  // belt, with a gap for the gate flap
   g.fillStyle = C.belt;
-  g.fillRect(20, beltY, xg - 40 - 20, 8); g.fillRect(xg + 40, beltY, xEnd - xg - 40, 8);
+  g.fillRect(20, beltY, xg - 60, 8); g.fillRect(xg + 40, beltY, xEnd - xg - 40, 8);
   g.fillStyle = "rgba(211,214,208,.16)";
   const off = (now * speed) % 18;
   for (let x = 20 + off; x < xEnd; x += 18) if (x < xg - 40 || x > xg + 40) g.fillRect(x, beltY + 2, 6, 2);
 
-  // reject chute and bin
-  const binX = xg - 58, binY = beltY + 46, binW = 116, binH = H - binY - 6;
-  g.fillStyle = C.panel; g.fillRect(binX, binY, binW, binH);
-  g.strokeStyle = C.ink; g.lineWidth = 2; g.strokeRect(binX, binY, binW, binH);
-  g.fillStyle = C.ink;
-  g.font = `700 condensed 30px ${FONT}`; g.textAlign = "center";
-  g.fillText(String(s.rejected ?? 0), xg, binY + 38);
-  g.font = `400 13px ${FONT}`; g.fillStyle = C.ink2; g.fillText("rejected", xg, binY + 56);
+  // reject bin with its count
+  const binY = beltY + 44, binH = Math.max(46, H - binY - 6);
+  g.fillStyle = C.panel; g.fillRect(xg - 58, binY, 116, binH);
+  g.strokeStyle = C.ink; g.lineWidth = 2; g.strokeRect(xg - 58, binY, 116, binH);
+  g.fillStyle = C.ink; g.textAlign = "center";
+  g.font = `700 condensed ${Math.min(34, binH - 10)}px ${FONT}`;
+  g.fillText(String(s.rejected ?? 0), xg, binY + Math.min(40, binH - 10));
 
-  // gate flap: hinged at its left end, drops when a carton is rejected
+  // gate flap, hinged on its left end; drops when a carton is rejected
   let lastReject = -1e9;
   for (const p of state.parts.values()) if (p.status === "reject" && p.gateAt > lastReject) lastReject = p.gateAt;
   const open = Math.max(0, 1 - Math.abs((now - lastReject) - 300) / 300);
-  const stalled = state.stress === 2;
   g.save(); g.translate(xg - 40, beltY + 4); g.rotate(open * 0.7);
   g.fillStyle = stalled ? C.alarm : C.ink; g.fillRect(0, -4, 80, 8); g.restore();
-  // gate actuator housing above the belt
-  g.fillStyle = stalled ? C.alarm : C.ink; g.fillRect(xg - 22, 46, 44, 30);
-  g.fillRect(xg - 3, 76, 6, beltY - 100);
-  g.textAlign = "center"; g.font = `600 13px ${FONT}`; g.fillStyle = stalled ? C.alarm : C.ink;
-  g.fillText(stalled ? "Gate starved" : "Gate", xg, 36);
+  // actuator
+  g.fillStyle = stalled ? C.alarm : C.ink;
+  g.fillRect(xg - 22, top, 44, 30); g.fillRect(xg - 3, top + 30, 6, beltY - top - 56);
 
   // camera gantry
-  g.fillStyle = C.ink; g.fillRect(x0 - 70, 30, 6, beltY - 30); g.fillRect(x0 - 70, 30, 90, 6);
-  g.fillRect(x0 - 16, 36, 32, 26);
+  g.fillStyle = C.ink;
+  g.fillRect(x0 - 70, top - 8, 6, beltY - top + 8); g.fillRect(x0 - 70, top - 8, 90, 6);
+  g.fillRect(x0 - 16, top - 2, 32, 26);
   const flash = Math.max(0, 1 - (now - state.flashAt) / 260);
   g.fillStyle = `rgba(255,255,255,${0.12 + flash * 0.55})`;
-  g.beginPath(); g.moveTo(x0 - 10, 62); g.lineTo(x0 + 10, 62); g.lineTo(x0 + 34, beltY - 2); g.lineTo(x0 - 34, beltY - 2); g.closePath(); g.fill();
-  g.fillStyle = C.ink; g.fillText("Camera", x0, 22);
+  g.beginPath(); g.moveTo(x0 - 10, top + 24); g.lineTo(x0 + 10, top + 24); g.lineTo(x0 + 34, beltY - 2); g.lineTo(x0 - 34, beltY - 2); g.closePath(); g.fill();
 
-  // shipped count at the end of the line
-  g.textAlign = "right"; g.font = `700 condensed 30px ${FONT}`; g.fillStyle = C.ink;
-  g.fillText(String(s.passed ?? 0), xEnd, 76);
-  g.font = `400 13px ${FONT}`; g.fillStyle = C.ink2; g.fillText("shipped", xEnd, 94);
-  const esc = s.escapes || 0;
-  g.fillStyle = esc ? C.alarm : C.ink2; g.font = `${esc ? 700 : 400} 13px ${FONT}`;
-  g.fillText(esc ? `${esc} bad carton${esc > 1 ? "s" : ""} shipped` : "0 bad cartons shipped", xEnd, 112);
+  // shipped count at the exit
+  g.textAlign = "right"; g.fillStyle = C.ink; g.font = `700 condensed 34px ${FONT}`;
+  g.fillText(String(s.passed ?? 0), xEnd, top + 24);
+  if (s.escapes) {
+    g.fillStyle = C.alarm; g.font = `700 14px ${FONT}`;
+    g.fillText(`${s.escapes} bad shipped`, xEnd, top + 44);
+  }
   g.textAlign = "left";
 
   // cartons
@@ -444,7 +407,6 @@ function drawLine(now) {
     g.fillStyle = C.kraft; g.fillRect(-cw / 2, -ch / 2, cw, ch);
     g.fillStyle = "rgba(0,0,0,.12)"; g.fillRect(-cw / 2, -ch / 2, cw, 5);
     g.fillStyle = "#f4f4f1"; g.fillRect(-cw / 2 + 8, -ch / 2 + 11, cw - 16, ch - 19);
-    // what the line knows about this carton
     g.lineWidth = 2.5; g.lineCap = "round";
     if (p.status === "good" || p.status === "pass") {
       g.strokeStyle = C.ink; g.beginPath(); g.moveTo(-7, 3); g.lineTo(-2, 8); g.lineTo(8, -3); g.stroke();
@@ -454,7 +416,7 @@ function drawLine(now) {
       g.fillStyle = C.caution; g.fillRect(-cw / 2 + 8, -ch / 2 + 11, cw - 16, ch - 19);
       g.fillStyle = C.ink; g.font = `800 16px ${FONT}`; g.textAlign = "center"; g.fillText("?", 0, 9);
     } else if (age * speed > (xg - x0) * 0.55) {
-      g.fillStyle = C.ink2; // still reading: three dots
+      g.fillStyle = C.ink2; // still being read
       for (let i = 0; i < 3; i++) { g.globalAlpha = alpha * (0.3 + 0.7 * ((Math.floor(now / 200) + i) % 3 === 0)); g.fillRect(-9 + i * 7, 2, 4, 4); }
     }
     g.restore();
@@ -468,7 +430,7 @@ function drawLat() {
   const c = $("lat"), dpr = window.devicePixelRatio || 1, W = c.clientWidth, H = c.clientHeight;
   if (c.width !== Math.round(W * dpr)) { c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); }
   const g = c.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
-  const L = 46, Y = (us) => H - 6 - (Math.log10(Math.max(1, us)) / 7) * (H - 14);
+  const L = 40, Y = (us) => H - 6 - (Math.log10(Math.max(1, us)) / 7) * (H - 14);
   g.font = `400 12px ${FONT}`; g.textAlign = "right";
   for (const [us, t] of [[10, "10 µs"], [1000, "1 ms"], [1e6, "1 s"]]) {
     g.fillStyle = C.ink2; g.fillText(t, L - 8, Y(us) + 4);
@@ -478,9 +440,9 @@ function drawLat() {
   const tick = state.hello ? state.hello.tick_us : 1000;
   const n = state.lat.length, dx = (W - L) / 239;
   for (let i = 1; i < n; i++) {
-    const xa = L + (240 - n + i - 1) * dx, xb = xa + dx, a = state.lat[i - 1], b = state.lat[i];
+    const xa = L + (240 - n + i - 1) * dx, a = state.lat[i - 1], b = state.lat[i];
     g.strokeStyle = Math.max(a, b) > tick ? C.alarm : C.ink; g.lineWidth = 2;
-    g.beginPath(); g.moveTo(xa, Y(a)); g.lineTo(xb, Y(b)); g.stroke();
+    g.beginPath(); g.moveTo(xa, Y(a)); g.lineTo(xa + dx, Y(b)); g.stroke();
   }
 }
 
@@ -489,7 +451,7 @@ const post = (url) => fetch(url, { method: "POST" }).catch(() => {});
 $("m0").onclick = () => post("/api/stress?level=0");
 $("m1").onclick = () => post("/api/stress?level=1");
 $("m2").onclick = () => post("/api/stress?level=2");
-$("reset").onclick = () => { state.lat = []; post("/api/reset"); };
+$("reset").onclick = () => { state.lat = []; $("log").innerHTML = ""; post("/api/reset"); };
 $("speed").oninput = (ev) => { $("speedTxt").textContent = `${ev.target.value} ms`; };
 $("speed").onchange = (ev) => post(`/api/period?ms=${ev.target.value}`);
 window.addEventListener("resize", drawLat);
