@@ -83,7 +83,7 @@ have three options:
 
 1. pre-set the result (`-DLEPT_TIFF_RESULT=1`): quick, but every user must know about it;
 2. give CMake an emulator (`CMAKE_CROSSCOMPILING_EMULATOR`); there's none for QNX binaries on Linux;
-3. **fix the project**: skip run-time tests when cross-compiling. This is what we did and sent upstream.
+3. **fix the project**: skip run-time tests when cross-compiling. This is what we did, and what we proposed upstream.
 
 Read the fix in [`patches/tesseract/`](../patches/tesseract/). `build.sh` applies every patch in that
 folder with `git am` right after cloning.

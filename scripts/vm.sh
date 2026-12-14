@@ -7,6 +7,7 @@
 #   scripts/vm.sh bake       # put the QNX bundle on the image's /data partition;
 #                            # at boot it runs tests/qnx-evidence.sh and starts linecheck
 #   scripts/vm.sh start      # boot it in the background (log: build/vm/console.log)
+#   scripts/vm.sh console    # attach to its serial console, a root shell (detach: Ctrl-b d)
 #   scripts/vm.sh ip         # the VM's IP address
 #   scripts/vm.sh ssh [cmd]  # log in as root
 #   scripts/vm.sh stop
@@ -70,7 +71,14 @@ case "${1:-}" in
     ;;
   run)   exec mkqnximage --run ;;
   start)
-    setsid nohup mkqnximage --run </dev/null >"$VM/console.log" 2>&1 &
+    : > "$VM/console.log"
+    if command -v tmux >/dev/null; then   # keeps the serial console usable: vm.sh console
+      tmux kill-session -t qnx 2>/dev/null || true
+      tmux new-session -d -s qnx -x 200 -y 50 "mkqnximage --run"
+      tmux pipe-pane -t qnx "cat >> '$VM/console.log'"
+    else
+      setsid nohup mkqnximage --run </dev/null >"$VM/console.log" 2>&1 &
+    fi
     echo "booting (console log: $VM/console.log)..."
     for _ in $(seq 1 120); do
       grep -q "Startup complete" "$VM/console.log" 2>/dev/null && break
@@ -80,9 +88,10 @@ case "${1:-}" in
     sleep 5
     echo "QNX is up at $(vm_ip)"
     ;;
+  console) exec tmux attach -t qnx ;;
   ip)    vm_ip; echo ;;
   ssh)   shift; exec ssh -o StrictHostKeyChecking=accept-new -i "$KEY" "root@$(vm_ip)" "$@" ;;
-  stop)  mkqnximage --stop ;;
-  help|"") sed -n '2,14p' "$0" | sed 's/^# \{0,1\}//' ;;
+  stop)  mkqnximage --stop; tmux kill-session -t qnx 2>/dev/null || true ;;
+  help|"") sed -n '2,19p' "$0" | sed 's/^# \{0,1\}//' ;;
   *) echo "unknown command: $1" >&2; exit 2 ;;
 esac
