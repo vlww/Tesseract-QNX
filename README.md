@@ -8,7 +8,7 @@ ported to **QNX 8.0**, with a real-time machine-vision demo that shows why you w
 | Upstream projects | [tesseract-ocr/tesseract](https://github.com/tesseract-ocr/tesseract) 5.5.5 (Apache-2.0), [DanBloomberg/leptonica](https://github.com/DanBloomberg/leptonica) 1.87.0 (BSD-2) |
 | Upstream contributions | [`patches/tesseract/`](patches/tesseract/): **0001** Tesseract could not be configured for any cross target (`try_run`); **0002** it hard-coded `-lpthread`, which QNX does not have. Both apply to current upstream master. |
 | QNX version | QNX SDP 8.0 (QNX OS 8.0.0) |
-| Targets | x86_64 (QEMU/KVM, used for the demo video) and aarch64le (Raspberry Pi 4/5, build-tested) |
+| Targets | x86_64 (QEMU; tests, demo and video) and aarch64le (Raspberry Pi 4/5, build-tested) |
 | Toolchain | QNX `qcc`/`q++` (GCC 12) through CMake, [`cmake/qnx-toolchain.cmake`](cmake/qnx-toolchain.cmake) |
 | Hackathon category | Open-Source Contribution & Ports |
 
@@ -60,8 +60,29 @@ on 27 images.
 
 ## Results on QNX 8.0
 
-> **TODO: filled from the QNX run (`evidence/`)**: test summary, OCR timings, gate-loop lateness
-> with and without load.
+Captured on QNX 8.0.0 x86_64 in QEMU, logs in [`evidence/`](evidence/). The host was a cloud VM
+without KVM, so QEMU **emulated** the CPU: the timings below are slower and noisier than QNX on real
+hardware. What they show is behavior, not speed.
+
+| Check | Result on QNX |
+|---|---|
+| Same text as the Linux x86_64 build, byte for byte (3 documents + 24 labels) | **27 of 27 identical** |
+| Stock `tesseract` CLI, `ocrbench`, `ocrfs`, `linecheck` | all run; `/dev/ocr` returns `LOT K7Q2291 / EXP 2027-08 / SN 335431-3` for carton 1 |
+| OCR per label (emulated CPU, generic kernel) | p50 705 ms (native Linux build of the same code: ~20 ms) |
+| linecheck, 151 cartons through normal, load and priority-bug phases | **0 escapes** (no bad carton shipped), 140 correct decisions; the 11 wrong ones are fail-safe rejects of good cartons |
+| Load on every CPU *below* the gate (prio 15) | OCR starves, cartons with no verdict are rejected (fail safe); gate: **0 late actuations** |
+| Priority bug: load *above* the gate (prio 70) for 3 s | gate stalled for **2.86 s**, 2 late actuations, then recovered by itself |
+
+Two things the QNX run taught us that Linux did not:
+
+* **The network stack has a priority.** io-sock is a user-space process whose threads run at
+  priority 21 ([log](evidence/qnx-x86_64-console.log)). Our first load level, 30, starved it and the
+  dashboard froze, while the gate at 60 kept running. The load now runs at 15. See
+  [`docs/PORTING.md`](docs/PORTING.md#9-qnx-native-pieces-of-the-apps).
+* **Emulated timer wake-ups.** 72% of the gate's 231,417 wake-ups were less than 5 µs late. Almost
+  all the others were 2–10 ms late, in stretches that came and went with no change in the load inside
+  QNX ([stats](evidence/linecheck-stats.json)). We put that down to QEMU emulating the CPU on a shared
+  cloud VM. We have not measured with KVM or on hardware, so we make no latency claim for those.
 
 ## QNX-specific code, for reviewers
 

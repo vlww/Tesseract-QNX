@@ -1,0 +1,122 @@
+# Serial console of the QNX 8.0 VM (build/vm/console.log), 2026-12-14.
+# Image: mkqnximage --type=qemu --arch=x86_64, bundle baked into /data by `scripts/vm.sh bake`,
+# tests/qnx-evidence.sh started from post_start. Host: Azure Standard_B4as_v2, Ubuntu 24.04,
+# no KVM, so QEMU emulates the CPU (TCG, -cpu Haswell): all timings are emulated, not native.
+# QEMU's "TCG doesn't support requested feature" warnings and terminal escape codes are trimmed.
+
+QEMU Command: qemu-system-x86_64 -smp 2 --cpu max -m 2G -drive file=output/disk-qemu.vmdk,if=ide,id=drv0 -netdev bridge,br=virbr0,id=net0 -device virtio-net-pci,netdev=net0,mac=52:54:00:b8:46:ab -pidfile output/qemu.pid -nographic -kernel output/ifs.bin -serial mon:stdio -object rng-random,filename=/dev/urandom,id=rng0 -device virtio-rng-pci,rng=rng0 -nographic -cpu Haswell
+SeaBIOS (version 1.16.3-debian-1.16.3-2)
+Booting from ROM..
+non UEFI or UEFI+CSM boot
+ACPI table not found (0x4746434d)
+System behaves poorly without PCID support.
+overriding mask for controller 2, vector_base 0
+---> Starting slogger2
+---> Starting PCI Services
+---> Starting fsevmgr
+---> Starting devb
+---> Mounting file systems
+Path=0 - Intel 82371SB
+target=0 lun=0 Direct-Access(0) - QEMU HARDDISK Rev: 2.5+
+Path=1 - Intel 82371SB
+target=0 lun=0 CD-ROM(5) - QEMU QEMU DVD-ROM Rev: 2.5+
+---> Mounting file systems
+---> Starting Networking
+---> Starting sshd
+Memory fault (core dumped)
+---> Starting misc
+
+### EVIDENCE BEGIN Mon Dec 14 16:13:21 UTC 2026
+### TESTS
+Process count:22
+Startup complete
+QNX qnx-linecheck 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
+== system
+QNX qnx-linecheck 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
+
+== tesseract --version
+tesseract 5.5.5-2-ge56a
+leptonica-1.87.0
+
+== tesseract CLI on a document
+Line 4 operator notice
+
+From Monday, every carton on line 4 is inspected by camera
+before it reaches the reject gate. The inspection reads the
+
+== documents (automatic page segmentation)
+# QNX 8.0.0 x86pc | Tesseract 5.5.5-2-ge56a | 2 CPU(s) | model load 1233 ms | psm 3
+doc_manifest.png 3340.9 ms conf 89 PALLET MANIFEST PL-20481||CASE LOT||C-001 K7Q2291|C-002 K7Q2291|C-003 K7Q2291|C-004 M2R8810||TOTAL CASES 4||EXP QTY|2027-08 48|2027-08 48|2027-08 36|2028-01 48|UNITS 180|
+doc_notice.png 6027.6 ms conf 95 Line 4 operator notice||From Monday, every carton on line 4 is inspected by camera|before it reaches the reject gate. The inspection reads the|lot code, the expiry date and the serial number printed on|each label and compares them with the batch record.||If a carton is rejected, do not put it back on the belt.|Place it in the quarantine bin and call the shift lead.|
+doc_sign.png 1350.2 ms conf 95 CAUTION|AUTOMATIC GATE||Keep hands clear while|the conveyor is running|
+# 3 runs: mean 3572.9 ms, p50 3340.9 ms, p95 6027.6 ms, max 6027.6 ms
+
+== carton labels (OCR region, as linecheck reads them)
+# QNX 8.0.0 x86pc | Tesseract 5.5.5-2-ge56a | 2 CPU(s) | model load 972 ms | psm 6
+carton_01.png 821.0 ms conf 84 LOT K7Q2291|EXP 2027-08|SN 335431-3|
+carton_02.png 702.2 ms conf 88 LOT K7Q2291|EXP 2027-08|SN 546459-9|
+carton_03.png 702.9 ms conf 83 LOT K7Q2291|EXP 2027-08|SN 974302-2|
+carton_04.png 716.1 ms conf 81 LOT K7Q2291|EXP 2027-08|SN 401644-0|
+carton_05.png 404.1 ms conf 87 LOT K7Q2291|EXP™ 20|SN|
+carton_06.png 681.4 ms conf 83 LOT K7Q2291|EXP 2027-08|SN 339343-7|
+carton_07.png 645.9 ms conf 72 LOT K7Q2291|EXP 2027-08|SN 673282-0|
+carton_08.png 699.5 ms conf 87 LOT K7Q2291|EXP 2027-08|SN 360209-1|
+carton_09.png 706.0 ms conf 84 LOT K7Q2291|EXP 2027-08|SN 671596-5|
+carton_10.png 679.2 ms conf 84 LOT K7Q2291|EXP 2027-08|SN 263396-4|
+carton_11.png 681.1 ms conf 84 LOT K7Q2291|EXP 2027-02|SN 195125-0|
+carton_12.png 1584.0 ms conf 73 ———_—_——-_—™|LOT K7Q2291|EXP 2026-08|SN 579507-5|
+carton_13.png 718.9 ms conf 82 LOT K7Q2291|EXP 2027-08|SN 265744-3|
+carton_14.png 680.5 ms conf 83 LOT K7Q2291|EXP 2027-08|SN 667051-7|
+carton_15.png 705.4 ms conf 61 LOT K7Q2291 ~—|EXP 2027-08|SN 645267-6|
+carton_16.png 717.6 ms conf 83 LOT K7Q2291|EXP 2027-08|SN 339385-7|
+carton_17.png 1646.2 ms conf 63 ——————————— See|LOT K7Q2291|EXP 2027-08|SN 723546-8|
+carton_18.png 685.1 ms conf 84 LOT K702291|EXP 2027-08|SN 833011-0|
+carton_19.png 711.9 ms conf 85 LOT K7Q2291|EXP 2027-08|SN 467181-4|
+carton_20.png 40.8 ms conf 0
+carton_21.png 710.9 ms conf 78 LOT K7Q2291|EXP 2027-08|SN 723839-3|
+carton_22.png 1556.0 ms conf 56 ——_—_—_—_—_—_—_—$—_—_—_=_=_$—$—$—_$—_$—_$_=__—_—___=—_"""——|LOT K7Q2219|EXP 2027-08|SN 747400-0|
+carton_23.png 678.8 ms conf 84 LOT K7Q2291|EXP 2027-08|SN 208062-0|
+carton_24.png 727.5 ms conf 83 LOT K7Q2291|EXP 2027-08|SN 928272-4|
+# 24 runs: mean 775.1 ms, p50 705.4 ms, p95 1584.0 ms, max 1646.2 ms
+
+== same text as the Linux build?
+RESULT: 27 of 27 results identical to Linux x86_64
+### TESTS EXIT 0
+### OCRBENCH (SIMD kernels, 3 passes per label)
+# QNX 8.0.0 x86pc | Tesseract 5.5.5-2-ge56a | 2 CPU(s) | model load 1240 ms | psm 6
+carton_01.png 1352.2 ms conf 84 LOT K7Q2291|EXP 2027-08|SN 335431-3|
+carton_02.png 1365.5 ms conf 88 LOT K7Q2291|EXP 2027-08|SN 546459-9|
+carton_03.png 1388.8 ms conf 83 LOT K7Q2291|EXP 2027-08|SN 974302-2|
+carton_04.png 1415.3 ms conf 85 LOT K7Q2291|EXP 2027-08|SN 401644-0|
+# 12 runs: mean 1392.2 ms, p50 1388.8 ms, p95 1489.3 ms, max 1489.3 ms
+### OCRFS
+ocrfs: Tesseract 5.5.5-2-ge56a serving /dev/ocr and /dev/ocr.json
+crw-rw-rw- 1 root root 0, 1 2026-12-14 16:14 /dev/ocr
+crw-rw-rw- 1 root root 0, 1 2026-12-14 16:14 /dev/ocr.json
+LOT K7Q2291
+EXP 2027-08
+SN 335431-3
+--- json
+{"ok":true,"ms":1351.5,"mean_conf":84,"width":820,"height":440,"text":"LOT K7Q2291\nEXP 2027-08\nSN 335431-3\n","words":[{"x":64,"y":197,"w":64,"h":30,"conf":92,"t":"LOT"},{"x":176,"y":200,"w":157,"h":35,"conf":89,"t":"K7Q2291"},{"x":62,"y":247,"w":65,"h":30,"conf":93,"t":"EXP"},{"x":175,"y":249,"w"
+
+pid tid name prio STATE Blocked
+1077250 1 bin/ocrfs 10r RECEIVE 1
+### NETWORK STACK THREAD PRIORITIES
+pid tid name prio STATE Blocked
+163853 1 system/bin/io-sock 21r SIGWAITINFO
+163853 2 system/bin/io-sock 21r SIGWAITINFO
+163853 3 system/bin/io-sock 21r SEM 3b49d7e1d8
+163853 4 system/bin/io-sock 21r SEM 3b49d7e0d8
+163853 5 system/bin/io-sock 21r SEM 3b49d7ded8
+163853 6 system/bin/io-sock 21r SEM 3b49d7ddd8
+163853 7 system/bin/io-sock 21r SEM 3b49d7dcd8
+163853 8 system/bin/io-sock 21r SEM 3b49d7dbd8
+163853 9 system/bin/io-sock 21r SEM 3b49d7dad8
+163853 10 system/bin/io-sock 21r SEM 3b49d7d9d8
+163853 11 system/bin/io-sock 21r SEM 3b49d7d8d8
+### LINECHECK
+[linecheck] QNX 8.0.0 x86pc | Tesseract 5.5.5-2-ge56a | 2 CPU(s) | gate 1000 us via QNX timer -> pulse -> MsgReceivePulse
+[linecheck] batch AMOXICILLIN 500 mg lot K7Q2291 exp 2027-08 | 24 labels | carton every 1500 ms, gate after 3500 ms
+[linecheck] dashboard: http://<target-ip>:8080/
+inet 192.168.122.254 netmask 0xffffff00 broadcast 192.168.122.255
+### EVIDENCE END Mon Dec 14 16:14:31 UTC 2026
