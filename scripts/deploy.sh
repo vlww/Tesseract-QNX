@@ -13,11 +13,12 @@ TARBALL="$ROOT/build/qnx-$ARCH/tesseract-qnx-qnx-$ARCH.tar.gz"
 
 TARGET="${1:-}"
 if [ -z "$TARGET" ]; then
-  IP="$("$ROOT/scripts/vm.sh" ip | tail -1 | tr -d '[:space:]')"
+  IP="$("$ROOT/scripts/vm.sh" ip | head -1 | tr -d '[:space:]')"
   [ -n "$IP" ] || { echo "could not get the VM's IP; pass user@host" >&2; exit 1; }
   TARGET="root@$IP"
 fi
 SSH_OPTS=(-o StrictHostKeyChecking=accept-new -o ConnectTimeout=10)
+[ -f "$HOME/.ssh/id_ed25519" ] && SSH_OPTS+=(-i "$HOME/.ssh/id_ed25519")
 
 echo "==> copying $(basename "$TARBALL") ($(du -h "$TARBALL" | cut -f1)) to $TARGET"
 scp "${SSH_OPTS[@]}" "$TARBALL" "$TARGET:tesseract-qnx.tar.gz"
