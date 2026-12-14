@@ -4,6 +4,8 @@
 # on Linux" procedure. Requires a QNX license deployed to your myQNX account.
 #
 #   scripts/install-sdp.sh            # prompts for your myQNX email and password
+#   QSC_INSTALLER=~/qnx-setup-2.0.4-202501021438-linux.run scripts/install-sdp.sh
+#                                     # use an installer you already downloaded
 #
 # The password is only kept in this shell's memory; the myQNX session cookie is
 # stored in ~/.qnx/myqnxcookies.auth, as the QNX procedure does.
@@ -23,8 +25,12 @@ curl -s --cookie-jar ~/.qnx/myqnxcookies.auth --form "userlogin=$MYQNX_USER" \
   --form "password=$MYQNX_PASSWORD" -X POST https://www.qnx.com/account/login.html >/dev/null
 
 if [ ! -x "$INST/qnxsoftwarecenter/qnxsoftwarecenter_clt" ]; then
-  echo "==> downloading the QNX Software Center installer"
-  curl -sSL --cookie ~/.qnx/myqnxcookies.auth "$QSC_URL" -o /tmp/qnx-setup-lin.run
+  if [ -n "${QSC_INSTALLER:-}" ]; then
+    cp "$QSC_INSTALLER" /tmp/qnx-setup-lin.run      # installer you downloaded yourself
+  else
+    echo "==> downloading the QNX Software Center installer"
+    curl -sSL --cookie ~/.qnx/myqnxcookies.auth "$QSC_URL" -o /tmp/qnx-setup-lin.run
+  fi
   if head -c 1024 /tmp/qnx-setup-lin.run | grep -qi '<html'; then
     echo "error: got a web page instead of the installer: check your myQNX email/password" >&2
     exit 1
