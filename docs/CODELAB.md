@@ -173,8 +173,9 @@ cp demo/labels/carton_01.png /dev/ocr && cat /dev/ocr
 exec 3<>/dev/ocr.json; cat demo/labels/carton_02.png >&3; cat <&3; exec 3<&-
 ```
 
-Every request is a message, and QNX runs the server thread at the **client's** priority. Try
-`on -p 50 cat /dev/ocr` while a low-priority client floods `/dev/ocr`.
+Every request is a message: QNX runs the server thread at the **client's** priority and hands the
+server waiting messages highest priority first. Check it with `pidin -p ocrfs` while a client started
+with `on -p 30 ...` is being served: the thread's priority follows the client's.
 
 ## 8. Real-time: keep a deadline next to heavy OCR (10 min)
 

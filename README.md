@@ -51,8 +51,10 @@ SN 335431-3
 ```
 
 Each `open()` gets its own OCB, so concurrent clients never see each other's results. Because every
-request is a QNX message, `ocrfs` serves each client **at that client's priority** (message-passing
-priority inheritance): an urgent client's OCR is never queued behind a background job's priority.
+request is a QNX message, `ocrfs` runs each request **at the priority of the client that sent it**
+(message-passing priority inheritance), and waiting requests are received highest priority first: a
+background job's OCR runs at background priority, and an urgent client goes to the front of the line.
+(`ocrfs` is single-threaded, so it finishes the request in progress first.)
 
 **4. Evidence that the port is right.** [`tests/run-tests.sh`](tests/run-tests.sh) runs on the target
 and compares, byte for byte, what QNX recognizes against the Linux x86_64 build of the same sources
