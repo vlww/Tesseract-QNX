@@ -19,6 +19,6 @@ once, it is honest and nobody minds.
 | 2:30–2:50 | Console: `bin/ocrfs -d share/tessdata -r 0.03,0.40,0.68,0.45 &`, then `cp demo/labels/carton_01.png /dev/ocr && cat /dev/ocr` | "And because this is QNX, OCR is also a resource manager. Any process, even a shell script, writes an image to /dev/ocr and reads back the text, served at the caller's priority." |
 | 2:50–3:00 | Repo page | "Tesseract for QNX: the port, two fixes proposed upstream, tests, a codelab, and two QNX-native ways to use it. Link below." |
 
-Before recording: press **Reset** (or `POST /api/reset`), let it run about 30 s so the charts fill,
+Before recording: press **reset counters** (or `POST /api/reset`), let it run about 30 s so the charts fill,
 and close other browser tabs. If the evidence run's `ocrfs` is already serving `/dev/ocr`, skip
 starting it again and just run the `cp`/`cat` line.
