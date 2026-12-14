@@ -1,0 +1,10 @@
+# scripts/build.sh --arch aarch64le, Mon Dec 14 16:43:28 UTC 2026 (QNX SDP 8.0, Ubuntu 24.04 host)
+# Build-tested only: we had no aarch64 QNX target to run these on.
+-rwxr-xr-x 1 qnx qnx 5731568 Dec 14 16:36 linecheck
+-rwxr-xr-x 1 qnx qnx 5583936 Dec 14 16:36 ocrbench
+-rwxr-xr-x 1 qnx qnx 5571648 Dec 14 16:36 ocrfs
+-rwxr-xr-x 1 qnx qnx 5764176 Dec 14 16:36 tesseract
+bin/linecheck: ELF 64-bit LSB pie executable, ARM aarch64, version 1 (SYSV), dynamically linked, interpreter /usr/lib/ldqnx-64.so.2, BuildID[md5/uuid]=a36bf006962ba42b1af43f769f6496b8, stripped
+bin/ocrbench: ELF 64-bit LSB pie executable, ARM aarch64, version 1 (SYSV), dynamically linked, interpreter /usr/lib/ldqnx-64.so.2, BuildID[md5/uuid]=9ed2eae9cdf2654cb2ea9f7faab4a102, stripped
+bin/ocrfs: ELF 64-bit LSB pie executable, ARM aarch64, version 1 (SYSV), dynamically linked, interpreter /usr/lib/ldqnx-64.so.2, BuildID[md5/uuid]=f4aa6c9b5426acc4f0d24419c393e441, stripped
+bin/tesseract: ELF 64-bit LSB pie executable, ARM aarch64, version 1 (SYSV), dynamically linked, interpreter /usr/lib/ldqnx-64.so.2, BuildID[md5/uuid]=8fd5e9cceaa61f215298f8220a73f652, stripped
