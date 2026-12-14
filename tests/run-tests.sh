@@ -40,12 +40,22 @@ echo "== carton labels (OCR region, as linecheck reads them)"
 bin/ocrbench --tessdata "$TD" --psm 6 --roi 0.03,0.40,0.68,0.45 --out "$OUT" demo/labels/*.png || exit 1
 echo
 
+# byte-for-byte comparison; falls back to cksum on images without cmp
+same() {
+  [ -f "$2" ] || return 1
+  if command -v cmp >/dev/null 2>&1; then
+    cmp -s "$1" "$2"
+  else
+    [ "$(cksum < "$1")" = "$(cksum < "$2")" ]
+  fi
+}
+
 echo "== same text as the Linux build?"
 pass=0
 fail=0
 for e in tests/expected/*.txt; do
   n=$(basename "$e")
-  if cmp -s "$e" "$OUT/$n"; then
+  if same "$e" "$OUT/$n"; then
     pass=$((pass + 1))
   else
     fail=$((fail + 1))
