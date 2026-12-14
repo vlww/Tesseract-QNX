@@ -1,5 +1,7 @@
 # Tesseract OCR for QNX 8.0
 
+![Tesseract for QNX](docs/media/hero.gif)
+
 **[Tesseract](https://github.com/tesseract-ocr/tesseract)**, the most widely used open-source OCR engine,
 ported to **QNX 8.0**, with a real-time machine-vision demo that shows why you would want OCR on an RTOS.
 
@@ -144,7 +146,7 @@ apps/ocrfs/             the /dev/ocr resource manager
 apps/ocrbench/          batch OCR + timing, used by the tests
 demo/                   dashboard (web/), carton labels + ground truth (labels/), label generator
 tests/                  test images, expected Linux output, run-tests.sh, qnx-evidence.sh
-docs/                   PORTING.md, CODELAB.md, DEMO.md
+docs/                   PORTING.md, CODELAB.md, DEMO.md, media/ (banners: scripts/make-banners.py)
 evidence/               logs captured on QNX
 ```
 
