@@ -1,0 +1,52 @@
+From 34405191cd49b6a12c1a76d3d9fe50c9ad83a057 Mon Sep 17 00:00:00 2001
+From: tesseract-qnx <port@example.invalid>
+Date: Mon, 14 Dec 2026 00:03:18 -0600
+Subject: [PATCH] cmake: do not try_run() the Leptonica TIFF test when
+ cross-compiling
+
+try_run() cannot execute a target binary when cross-compiling without
+CMAKE_CROSSCOMPILING_EMULATOR, and CMake stops configuring with
+'try_run() invoked in cross-compiling mode, please set LEPT_TIFF_RESULT'.
+Skip the run-time test in that case; TIFF support then follows DISABLE_TIFF
+and find_package(TIFF), as with CMake < 3.25. Only report that Leptonica
+has TIFF support when the test actually ran.
+
+Found while porting Tesseract to QNX 8.0.
+---
+ CMakeLists.txt             | 2 +-
+ cmake/CheckFunctions.cmake | 6 ++++++
+ 2 files changed, 7 insertions(+), 1 deletion(-)
+
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 3a9689d..addd52f 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -459,7 +459,7 @@ check_leptonica_tiff_support()
+ if ((NOT LEPT_TIFF_RESULT EQUAL 0) AND LEPT_TIFF_COMPILE_SUCCESS)
+   message(NOTICE "Leptonica was build without TIFF support! Disabling TIFF support...")
+   set(DISABLE_TIFF ON)
+-elseif(NOT ${CMAKE_VERSION} VERSION_LESS "3.25")
++elseif(LEPT_TIFF_COMPILE_SUCCESS)
+   message(STATUS "Leptonica was build with TIFF support.")
+ endif()
+ 
+diff --git a/cmake/CheckFunctions.cmake b/cmake/CheckFunctions.cmake
+index a09eabb..7f29ece 100644
+--- a/cmake/CheckFunctions.cmake
++++ b/cmake/CheckFunctions.cmake
+@@ -29,6 +29,12 @@ function(check_leptonica_tiff_support)
+   "  return ret_val;}\n")
+   if(${CMAKE_VERSION} VERSION_LESS "3.25")
+     message(STATUS "Testing TIFF support in Leptonica is available with CMake >= 3.25 (you have ${CMAKE_VERSION}))")
++  elseif(CMAKE_CROSSCOMPILING AND NOT CMAKE_CROSSCOMPILING_EMULATOR)
++    # try_run() cannot execute a binary built for the target, and CMake stops
++    # with an error asking for LEPT_TIFF_RESULT. Skip the run-time test: TIFF
++    # support then follows DISABLE_TIFF and find_package(TIFF) as before.
++    message(STATUS "Cross-compiling without CMAKE_CROSSCOMPILING_EMULATOR: "
++                   "not testing Leptonica for TIFF support")
+   else()
+     set(CMAKE_TRY_COMPILE_CONFIGURATION ${CMAKE_BUILD_TYPE})
+     try_run(
+-- 
+2.43.0
+
