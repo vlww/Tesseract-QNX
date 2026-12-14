@@ -22,20 +22,17 @@ cd "$VM"
 
 vm_ip() { mkqnximage --getip 2>/dev/null | tail -1 | tr -d '[:space:]'; }
 
-# Without KVM, mkqnximage's QEMU runner always passes "--cpu max". Under pure
-# emulation that model advertises extensions QEMU's TCG mishandles, and the
-# QNX guest's sshd dies at boot with "Memory fault". Let the CPU model come from
-# $QNX_QEMU_CPU instead (one-line edit of the SDP's runimage, backup kept as
-# runimage.orig), and default to Nehalem: SSE4.2, emulated reliably.
+# Without KVM, mkqnximage's QEMU runner passes "--cpu max". Under pure
+# emulation that model advertises extensions QEMU's TCG mishandles, and the QNX
+# guest's sshd dies at boot with "Memory fault". mkqnximage appends
+# local/snippets/qemu_options.custom to the QEMU command line, and QEMU uses the
+# last -cpu it is given, so pick a model TCG emulates reliably there: Nehalem
+# (SSE4.2; Tesseract then uses its SSE4.1 kernel). Override with QNX_QEMU_CPU.
 no_kvm_cpu() {
-  [ -w /dev/kvm ] && return 0
-  local ri="$QNX_HOST/common/mkqnximage/qemu/runimage"
-  if grep -q 'QEMU_CPU="--cpu max"' "$ri" 2>/dev/null; then
-    echo "note: no KVM; making the QEMU CPU model configurable in $ri"
-    sed -i.orig 's/QEMU_CPU="--cpu max"/QEMU_CPU="--cpu ${QNX_QEMU_CPU:-max}"/' "$ri"
-  fi
-  export QNX_QEMU_CPU="${QNX_QEMU_CPU:-Nehalem}"
-  echo "note: no KVM; QEMU emulates the CPU (model $QNX_QEMU_CPU), expect it to be slower"
+  [ -w /dev/kvm ] && return 1
+  mkdir -p local/snippets
+  echo "-cpu ${QNX_QEMU_CPU:-Nehalem}" > local/snippets/qemu_options.custom
+  echo "note: no KVM, QEMU will emulate the CPU ($(cat local/snippets/qemu_options.custom)); expect it to be slower"
 }
 
 case "${1:-}" in
@@ -43,11 +40,11 @@ case "${1:-}" in
     [ -f "$KEY" ] || ssh-keygen -q -t ed25519 -N '' -f "$KEY"
     mkqnximage --type=qemu --arch=x86_64 --hostname=qnx-linecheck --ram=2G \
       --ssh-ident="$KEY.pub" --sshd-pregen=yes --noprompt --clean --build
+    if no_kvm_cpu; then mkqnximage --noprompt --build >/dev/null; fi
     echo "Image ready in $VM. Boot it with: scripts/vm.sh run (or start)"
     ;;
-  run)   no_kvm_cpu; exec mkqnximage --run ;;
+  run)   exec mkqnximage --run ;;
   start)
-    no_kvm_cpu
     setsid nohup mkqnximage --run </dev/null >"$VM/console.log" 2>&1 &
     echo "booting (console log: $VM/console.log); waiting for an IP..."
     for _ in $(seq 1 90); do
