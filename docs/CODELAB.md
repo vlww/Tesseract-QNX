@@ -1,5 +1,7 @@
 # Codelab: port a CMake C/C++ library to QNX 8.0, the Tesseract OCR way
 
+![Port a CMake library to QNX 8.0](media/codelab/hero.gif)
+
 **What you'll build:** Tesseract OCR running on QNX OS 8.0 in QEMU, cross-compiled from a Linux host,
 with its output checked byte for byte against a Linux build, and then used from a QNX resource manager.
 **Time:** about 90 minutes, mostly compile time. **Level:** comfortable with a Linux shell and CMake;
@@ -9,7 +11,11 @@ You'll learn the general recipe for bringing a CMake project to QNX: a toolchain
 in a staging prefix, configure checks that break under cross-compilation, run-time feature detection,
 and proving the port is right.
 
+![What you'll build: build on a Linux host, bake the bundle into a QNX 8.0 image in QEMU, compare against the Linux build, and watch the dashboard in your browser](media/codelab/overview.png)
+
 ---
+
+![Step 0: What you need](media/codelab/step-0.gif)
 
 ## 0. What you need (10 min)
 
@@ -27,6 +33,8 @@ scripts/setup-ubuntu.sh            # cmake, ninja, QEMU/KVM, libvirt bridge
 source ~/qnx800/qnxsdp-env.sh      # puts qcc, mkqnximage on PATH; sets QNX_HOST/QNX_TARGET
 qcc -V                             # lists gcc_ntox86_64, gcc_ntoaarch64le, ...
 ```
+
+![Step 1: A toolchain file](media/codelab/step-1.gif)
 
 ## 1. A CMake toolchain file for QNX (5 min)
 
@@ -57,6 +65,8 @@ list(APPEND CMAKE_TRY_COMPILE_PLATFORM_VARIABLES QNX_ARCH)
 Keep `CMAKE_SYSTEM_PROCESSOR` at the QNX names. Many projects (Tesseract included) match `x86_64` or
 `aarch64*` to choose SIMD code.
 
+![Step 2: Dependencies](media/codelab/step-2.gif)
+
 ## 2. Dependencies into a staging prefix (10 min)
 
 Tesseract needs Leptonica, and Leptonica needs an image codec. Rather than depending on optional SDP
@@ -72,6 +82,8 @@ each project finds the previous one's CMake config.
 
 > **Checkpoint:** `file build/qnx-x86_64/stage/lib/libleptonica.a` lists x86-64 objects, and
 > `logs/leptonica.configure.log` shows the checks CMake ran *for QNX*. Look for `HAVE_FMEMOPEN`.
+
+![Step 3: When configure breaks](media/codelab/step-3.gif)
 
 ## 3. When configure breaks: `try_run()` (15 min)
 
@@ -99,6 +111,8 @@ folder with `git am` right after cloning.
 > **Tip:** reproduce a cross-only bug without your target. A toolchain file that only sets
 > `CMAKE_SYSTEM_NAME` to the host's own name makes `CMAKE_CROSSCOMPILING` true with the host compiler.
 
+![Step 4: Feature detection](media/codelab/step-4.gif)
+
 ## 4. Run-time feature detection (10 min)
 
 Search the source for Linux-only APIs before you hit them at run time:
@@ -120,6 +134,8 @@ had fixed that a week earlier, after the 5.5.5 release, so patch 0003 backports 
 ```sh
 scripts/build.sh --arch aarch64le        # Raspberry Pi 4/5
 ```
+
+![Step 5: Build and boot QNX](media/codelab/step-5.gif)
 
 ## 5. Build everything and boot QNX (15 min)
 
@@ -143,6 +159,8 @@ uname -a                                        # QNX ... 8.0.0 ... x86_64
 bin/tesseract tests/images/doc_notice.png - --tessdata-dir share/tessdata
 ```
 
+![Step 6: Prove the port](media/codelab/step-6.gif)
+
 ## 6. Prove the port is right (10 min)
 
 A port that compiles isn't necessarily correct. Compare against a build you trust: the **same
@@ -157,6 +175,8 @@ sh tests/run-tests.sh   # ... RESULT: 27 of 27 results identical to Linux x86_64
 
 Identical bytes across 27 images cover model loading, image decoding, layout analysis and the LSTM's
 SIMD math.
+
+![Step 7: A resource manager](media/codelab/step-7.gif)
 
 ## 7. Make it QNX-native: OCR as a resource manager (15 min)
 
@@ -178,11 +198,17 @@ Every request is a message: QNX runs the server thread at the **client's** prior
 server waiting messages highest priority first. Check it with `pidin -p ocrfs` while a client started
 with `on -p 30 ...` is being served: the thread's priority follows the client's.
 
+![Step 8: Real-time](media/codelab/step-8.gif)
+
 ## 8. Real-time: keep a deadline next to heavy OCR (10 min)
 
 ```sh
 bin/linecheck          # open http://<vm-ip>:8080/ (the baked image already started it at boot)
 ```
+
+![The linecheck dashboard](media/dashboard.gif)
+
+_Recorded from the Linux build of the same code. On QNX the page is the same, served by the target._
 
 `linecheck` runs a 1 kHz reject-gate loop (QNX timer → pulse → `MsgReceivePulse`, priority 60) next to
 Tesseract (priority 10). Click **Load below gate**: a busy thread at priority 15 on every CPU.
