@@ -329,7 +329,8 @@ function drawLine(now) {
   const c = $("line"), dpr = window.devicePixelRatio || 1, W = c.clientWidth, H = c.clientHeight;
   if (c.width !== Math.round(W * dpr) || c.height !== Math.round(H * dpr)) { c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); }
   const g = c.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
-  const beltY = Math.round(H * 0.58), top = Math.round(H * 0.14);
+  const k = Math.max(0.9, Math.min(1.4, H / 300)); // scale the machine with the space it gets
+  const beltY = Math.round(H * 0.6), top = Math.round(H * 0.12);
   const x0 = Math.round(W * 0.15), xg = Math.round(W * 0.64), xEnd = W - 28;
   const speed = (xg - x0) / state.transit; // px per ms
   const s = state.stats || {};
@@ -381,17 +382,18 @@ function drawLine(now) {
   g.fillStyle = `rgba(255,255,255,${0.12 + flash * 0.55})`;
   g.beginPath(); g.moveTo(x0 - 10, top + 24); g.lineTo(x0 + 10, top + 24); g.lineTo(x0 + 34, beltY - 2); g.lineTo(x0 - 34, beltY - 2); g.closePath(); g.fill();
 
-  // shipped count at the exit
-  g.textAlign = "right"; g.fillStyle = C.ink; g.font = `700 condensed 34px ${FONT}`;
-  g.fillText(String(s.passed ?? 0), xEnd, top + 24);
+  // shipped count on a post at the exit, level with the bin's count
+  g.fillStyle = C.ink; g.fillRect(xEnd - 4, beltY + 8, 4, H - beltY - 8);
+  g.textAlign = "right"; g.font = `700 condensed 34px ${FONT}`;
+  g.fillText(String(s.passed ?? 0), xEnd - 12, binY + 36);
   if (s.escapes) {
     g.fillStyle = C.alarm; g.font = `700 14px ${FONT}`;
-    g.fillText(`${s.escapes} bad shipped`, xEnd, top + 44);
+    g.fillText(`${s.escapes} bad shipped`, xEnd - 12, binY + 56);
   }
   g.textAlign = "left";
 
   // cartons
-  const cw = 58, ch = 44;
+  const cw = Math.round(58 * k), ch = Math.round(44 * k);
   for (const p of state.parts.values()) {
     const age = now - p.born;
     let x = x0 + age * speed, y = beltY - ch, rot = 0, alpha = 1;
@@ -407,13 +409,14 @@ function drawLine(now) {
     g.fillStyle = C.kraft; g.fillRect(-cw / 2, -ch / 2, cw, ch);
     g.fillStyle = "rgba(0,0,0,.12)"; g.fillRect(-cw / 2, -ch / 2, cw, 5);
     g.fillStyle = "#f4f4f1"; g.fillRect(-cw / 2 + 8, -ch / 2 + 11, cw - 16, ch - 19);
+    g.scale(k, k);
     g.lineWidth = 2.5; g.lineCap = "round";
     if (p.status === "good" || p.status === "pass") {
       g.strokeStyle = C.ink; g.beginPath(); g.moveTo(-7, 3); g.lineTo(-2, 8); g.lineTo(8, -3); g.stroke();
     } else if (p.status === "bad" || p.status === "reject") {
       g.strokeStyle = C.alarm; g.beginPath(); g.moveTo(-6, -3); g.lineTo(6, 9); g.moveTo(6, -3); g.lineTo(-6, 9); g.stroke();
     } else if (p.status === "missed") {
-      g.fillStyle = C.caution; g.fillRect(-cw / 2 + 8, -ch / 2 + 11, cw - 16, ch - 19);
+      g.fillStyle = C.caution; g.fillRect(-21, -11, 42, 25);
       g.fillStyle = C.ink; g.font = `800 16px ${FONT}`; g.textAlign = "center"; g.fillText("?", 0, 9);
     } else if (age * speed > (xg - x0) * 0.55) {
       g.fillStyle = C.ink2; // still being read
