@@ -83,7 +83,7 @@ not supported by the SDP. For full-speed QEMU, use a host with KVM (on a cloud V
 nested virtualization).
 
 ```sh
-git clone https://github.com/<you>/tesseract-qnx && cd tesseract-qnx
+git clone https://github.com/vlww/Tesseract-QNX && cd Tesseract-QNX
 scripts/setup-ubuntu.sh                # build tools, QEMU/KVM, libvirt bridge (once)
 source ~/qnx800/qnxsdp-env.sh
 

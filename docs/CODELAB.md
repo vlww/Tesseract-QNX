@@ -21,7 +21,7 @@ and proving the port is right.
 * **QNX Software Center** → install **QNX SDP 8.0**.
 
 ```sh
-git clone https://github.com/<you>/tesseract-qnx && cd tesseract-qnx
+git clone https://github.com/vlww/Tesseract-QNX && cd Tesseract-QNX
 scripts/setup-ubuntu.sh            # cmake, ninja, QEMU/KVM, libvirt bridge
 source ~/qnx800/qnxsdp-env.sh      # puts qcc, mkqnximage on PATH; sets QNX_HOST/QNX_TARGET
 qcc -V                             # lists gcc_ntox86_64, gcc_ntoaarch64le, ...
