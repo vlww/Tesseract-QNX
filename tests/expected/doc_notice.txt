@@ -1,0 +1,9 @@
+Line 4 operator notice
+
+From Monday, every carton on line 4 is inspected by camera
+before it reaches the reject gate. The inspection reads the
+lot code, the expiry date and the serial number printed on
+each label and compares them with the batch record.
+
+If a carton is rejected, do not put it back on the belt.
+Place it in the quarantine bin and call the shift lead.

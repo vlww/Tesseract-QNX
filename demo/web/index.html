@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>linecheck · OCR inspection on QNX</title>
+<style>
+  :root {
+    --bg: #0d1117; --panel: #151b23; --panel2: #1b232d; --line: #2a3441;
+    --text: #e6edf3; --dim: #8b98a5; --faint: #5b6773;
+    --ok: #3fb950; --bad: #f85149; --warn: #d29922; --accent: #58a6ff; --qnx: #2fc4b2;
+    --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+    --sans: Inter, "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.4 var(--sans); }
+  body { padding: 14px 18px 18px; min-width: 1180px; }
+  header { display: flex; align-items: baseline; gap: 14px; margin-bottom: 12px; }
+  header h1 { margin: 0; white-space: nowrap; font-size: 20px; letter-spacing: .02em; font-weight: 700; }
+  header h1 span { color: var(--qnx); }
+  header .sub { color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  header .sys { margin-left: auto; display: flex; gap: 8px; align-items: center; }
+  .chip { font: 12px var(--mono); color: var(--dim); border: 1px solid var(--line); border-radius: 999px; padding: 2px 9px; white-space: nowrap; }
+  .chip b { color: var(--text); font-weight: 600; }
+  .live { width: 9px; height: 9px; border-radius: 50%; background: var(--faint); display: inline-block; }
+  .live.on { background: var(--ok); box-shadow: 0 0 0 0 rgba(63,185,80,.6); animation: pulse 1.6s infinite; }
+  @keyframes pulse { 70% { box-shadow: 0 0 0 8px rgba(63,185,80,0); } 100% { box-shadow: 0 0 0 0 rgba(63,185,80,0); } }
+
+  .grid { display: grid; grid-template-columns: 1.25fr 1fr; gap: 12px; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+  .panel h2 { margin: 0 0 8px; font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--dim); display: flex; align-items: center; gap: 8px; }
+  .panel h2 .right { margin-left: auto; text-transform: none; letter-spacing: 0; font-weight: 500; font-family: var(--mono); }
+
+  /* camera + verdict */
+  .cam { display: grid; grid-template-columns: 1fr 250px; gap: 12px; }
+  #camCanvas { width: 100%; aspect-ratio: 820 / 440; background: #0a0d12; border-radius: 6px; display: block; }
+  .fields { display: flex; flex-direction: column; gap: 6px; }
+  .field { background: var(--panel2); border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; }
+  .field .k { font-size: 11px; color: var(--dim); letter-spacing: .1em; display: flex; justify-content: space-between; }
+  .field .v { font: 600 20px var(--mono); }
+  .field .exp { font: 11px var(--mono); color: var(--faint); }
+  .field.ok { border-color: rgba(63,185,80,.5); } .field.ok .v { color: var(--ok); }
+  .field.bad { border-color: rgba(248,81,73,.6); } .field.bad .v { color: var(--bad); }
+  .verdict { border-radius: 8px; padding: 10px; text-align: center; font: 800 26px var(--sans); letter-spacing: .08em; background: var(--panel2); border: 1px solid var(--line); color: var(--faint); }
+  .verdict.pass { background: rgba(63,185,80,.14); border-color: var(--ok); color: var(--ok); }
+  .verdict.reject { background: rgba(248,81,73,.14); border-color: var(--bad); color: var(--bad); }
+  .reason { min-height: 34px; font-size: 12px; color: var(--dim); text-align: center; }
+  .budget { margin-top: 2px; }
+  .budget .bar { height: 8px; background: var(--panel2); border-radius: 4px; position: relative; overflow: hidden; border: 1px solid var(--line); }
+  .budget .fill { position: absolute; left: 0; top: 0; bottom: 0; background: var(--accent); width: 0; transition: width .2s; }
+  .budget .lbl { font: 11px var(--mono); color: var(--dim); display: flex; justify-content: space-between; margin-top: 3px; }
+
+  /* conveyor */
+  #convCanvas { width: 100%; height: 130px; display: block; }
+
+  /* real-time */
+  .rt-top { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 8px; }
+  .metric { background: var(--panel2); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+  .metric .k { font-size: 11px; color: var(--dim); }
+  .metric .v { font: 700 24px var(--mono); }
+  .metric .v small { font-size: 13px; color: var(--dim); font-weight: 500; }
+  .metric.hot .v { color: var(--bad); }
+  #latCanvas { width: 100%; height: 150px; display: block; background: #0a0d12; border-radius: 6px; }
+  .hist { display: grid; grid-template-columns: repeat(12, 1fr); gap: 3px; align-items: end; height: 54px; margin-top: 8px; }
+  .hist div { background: var(--qnx); border-radius: 2px 2px 0 0; min-height: 1px; opacity: .85; }
+  .hist-l { display: grid; grid-template-columns: repeat(12, 1fr); gap: 3px; font: 9px var(--mono); color: var(--faint); text-align: center; }
+
+  .ladder { display: flex; flex-direction: column; gap: 4px; margin-top: 4px; }
+  .rung { display: grid; grid-template-columns: 34px 1fr auto; align-items: center; gap: 8px; padding: 5px 8px; border-radius: 6px; background: var(--panel2); border: 1px solid var(--line); font-size: 12.5px; }
+  .rung .p { font: 700 13px var(--mono); color: var(--qnx); text-align: right; }
+  .rung .d { color: var(--dim); font-size: 11.5px; }
+  .rung.stress { border-style: dashed; color: var(--faint); }
+  .rung.stress.active { border-color: var(--warn); color: var(--warn); background: rgba(210,153,34,.10); border-style: solid; }
+  .rung.stress.bug.active { border-color: var(--bad); color: var(--bad); background: rgba(248,81,73,.12); }
+  .rung.gate { border-color: rgba(47,196,178,.5); }
+  .btns { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; margin-top: 8px; }
+  button { font: 600 12.5px var(--sans); color: var(--text); background: var(--panel2); border: 1px solid var(--line); border-radius: 7px; padding: 8px 6px; cursor: pointer; }
+  button:hover { border-color: var(--accent); }
+  button.sel { border-color: var(--qnx); color: var(--qnx); }
+  button.warn.sel { border-color: var(--warn); color: var(--warn); }
+  button.danger { border-color: rgba(248,81,73,.5); }
+  button.danger.sel { background: rgba(248,81,73,.15); color: var(--bad); border-color: var(--bad); }
+
+  /* counters */
+  .counters { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
+  .counter { background: var(--panel2); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+  .counter .k { font-size: 11px; color: var(--dim); }
+  .counter .v { font: 700 26px var(--mono); }
+  .counter .s { font: 11px var(--mono); color: var(--faint); }
+  .counter.escape .v { color: var(--ok); }
+  .counter.escape.alarm { border-color: var(--bad); } .counter.escape.alarm .v { color: var(--bad); }
+  .row2 { display: grid; grid-template-columns: 1.25fr 1fr; gap: 12px; margin-top: 12px; }
+  #log { font: 12px/1.55 var(--mono); color: var(--dim); height: 128px; overflow: hidden; }
+  #log .pass { color: var(--ok); } #log .reject { color: var(--bad); } #log .note { color: var(--warn); }
+  .speed { display: flex; align-items: center; gap: 10px; font: 12px var(--mono); color: var(--dim); }
+  .speed input { flex: 1; accent-color: var(--qnx); }
+  .foot { color: var(--faint); font-size: 11.5px; margin-top: 10px; }
+  .foot code { font-family: var(--mono); color: var(--dim); }
+  .offline { position: fixed; inset: 0; background: rgba(13,17,23,.85); display: none; align-items: center; justify-content: center; font-size: 18px; color: var(--dim); z-index: 10; }
+</style>
+</head>
+<body>
+<header>
+  <h1>linecheck <span>· OCR print inspection on QNX</span></h1>
+  <div class="sub" id="batch">batch —</div>
+  <div class="sys">
+    <span class="live" id="live"></span>
+    <span class="chip" id="sys">connecting…</span>
+    <span class="chip" id="tess"></span>
+    <span class="chip" id="timer"></span>
+  </div>
+</header>
+
+<div class="grid">
+  <section class="panel">
+    <h2>Camera · Tesseract OCR <span class="right" id="camInfo"></span></h2>
+    <div class="cam">
+      <canvas id="camCanvas" width="820" height="440"></canvas>
+      <div class="fields">
+        <div class="field" id="fLot"><div class="k"><span>LOT</span><span class="exp" id="eLot"></span></div><div class="v">—</div></div>
+        <div class="field" id="fExp"><div class="k"><span>EXP</span><span class="exp" id="eExp"></span></div><div class="v">—</div></div>
+        <div class="field" id="fSn"><div class="k"><span>SN</span><span class="exp">check digit</span></div><div class="v">—</div></div>
+        <div class="verdict" id="verdict">WAITING</div>
+        <div class="reason" id="reason"></div>
+        <div class="budget">
+          <div class="bar"><div class="fill" id="budgetFill"></div></div>
+          <div class="lbl"><span id="ocrMs">OCR — ms</span><span id="budgetMs">deadline — ms</span></div>
+        </div>
+      </div>
+    </div>
+    <h2 style="margin-top:12px">Conveyor <span class="right" id="convInfo"></span></h2>
+    <canvas id="convCanvas"></canvas>
+  </section>
+
+  <section class="panel">
+    <h2>Reject gate control loop <span class="right" id="tickInfo"></span></h2>
+    <div class="rt-top">
+      <div class="metric" id="mWin"><div class="k">worst wake-up lateness, last 250 ms</div><div class="v" id="latWin">— <small>µs</small></div></div>
+      <div class="metric"><div class="k">p99.9 / max since start</div><div class="v" id="latMax">— <small>µs</small></div></div>
+      <div class="metric" id="mMiss"><div class="k">late gate actuations</div><div class="v" id="misses">0</div></div>
+    </div>
+    <canvas id="latCanvas"></canvas>
+    <div class="hist" id="hist"></div>
+    <div class="hist-l"><span>&lt;5</span><span>&lt;10</span><span>&lt;20</span><span>&lt;50</span><span>&lt;100</span><span>&lt;200</span><span>&lt;500</span><span>&lt;1m</span><span>&lt;2m</span><span>&lt;5m</span><span>&lt;10m</span><span>≥10m</span></div>
+
+    <h2 style="margin-top:12px">Thread priorities <span class="right">higher runs first</span></h2>
+    <div class="ladder" id="ladder">
+      <div class="rung stress bug" id="rBug"><span class="p" id="pBug">70</span><span>CPU hogs <span class="d">· the priority bug</span></span><span class="d">off</span></div>
+      <div class="rung gate"><span class="p" id="pGate">60</span><span>Reject gate <span class="d">· 1 kHz, QNX timer pulse</span></span><span class="d" id="gateState">running</span></div>
+      <div class="rung"><span class="p" id="pCam">50</span><span>Camera trigger</span><span class="d">every <span id="perTxt">—</span> ms</span></div>
+      <div class="rung"><span class="p" id="pWeb">40</span><span>Dashboard server</span><span class="d" id="clients"></span></div>
+      <div class="rung stress" id="rMid"><span class="p" id="pMid">30</span><span>CPU hogs <span class="d">· one per CPU</span></span><span class="d" id="midState">off</span></div>
+      <div class="rung"><span class="p" id="pOcr">10</span><span>Tesseract OCR</span><span class="d" id="ocrQ"></span></div>
+    </div>
+    <div class="btns">
+      <button id="bOff" class="sel">Normal</button>
+      <button id="bMid" class="warn">Hog all CPUs below gate</button>
+      <button id="bBug" class="danger">Priority bug · 3 s</button>
+    </div>
+  </section>
+</div>
+
+<div class="row2">
+  <section class="panel">
+    <div class="counters">
+      <div class="counter"><div class="k">cartons</div><div class="v" id="cParts">0</div><div class="s" id="cRate"></div></div>
+      <div class="counter"><div class="k">passed</div><div class="v" id="cPass">0</div><div class="s"></div></div>
+      <div class="counter"><div class="k">rejected</div><div class="v" id="cRej">0</div><div class="s" id="cNoread"></div></div>
+      <div class="counter"><div class="k">correct decisions</div><div class="v" id="cCorrect">—</div><div class="s" id="cCorrectN"></div></div>
+      <div class="counter escape" id="cEscBox"><div class="k">escapes (bad passed)</div><div class="v" id="cEsc">0</div><div class="s">must stay 0</div></div>
+      <div class="counter"><div class="k">OCR p50 / p95</div><div class="v" id="cOcr">—</div><div class="s" id="cOcrMax"></div></div>
+    </div>
+    <div class="speed" style="margin-top:10px">
+      <span>carton every</span><input type="range" id="speed" min="200" max="2000" step="50" value="700"><span id="speedTxt">700 ms</span>
+      <button id="bReset" style="flex:0 0 auto;padding:5px 10px">reset counters</button>
+    </div>
+  </section>
+  <section class="panel">
+    <h2>Event log</h2>
+    <div id="log"></div>
+  </section>
+</div>
+<div class="foot">Served by <code>linecheck</code> on the QNX target. OCR: Tesseract (LSTM, tessdata_fast) ported to QNX 8.0. A carton with no verdict when it reaches the gate is rejected (fail safe).</div>
+<div class="offline" id="offline">Connection to linecheck lost. Reconnecting…</div>
+
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const state = {
+  hello: null, parts: new Map(), images: new Map(), current: null,
+  lat: [], stress: 0, period: 700, transit: 500, clockOffset: null,
+};
+
+// ------------------------------------------------------------ connection --
+function connect() {
+  const es = new EventSource("/events");
+  es.onopen = () => { $("live").classList.add("on"); $("offline").style.display = "none"; };
+  es.onerror = () => { $("live").classList.remove("on"); $("offline").style.display = "flex"; };
+  es.onmessage = (m) => { try { handle(JSON.parse(m.data)); } catch (e) { console.error(e, m.data); } };
+}
+
+function handle(e) {
+  switch (e.type) {
+    case "hello": onHello(e); break;
+    case "part": onPart(e); break;
+    case "ocr": onOcr(e); break;
+    case "gate": onGate(e); break;
+    case "stats": onStats(e); break;
+    case "note": log(`⚑ ${e.msg}`, "note"); break;
+  }
+}
+
+function onHello(h) {
+  state.hello = h; state.period = h.period_ms; state.transit = h.transit_ms;
+  $("sys").innerHTML = `<b>${h.system}</b> · ${h.cpus} CPU${h.cpus > 1 ? "s" : ""}`;
+  $("tess").innerHTML = `Tesseract <b>${h.tesseract}</b>`;
+  $("timer").textContent = h.rt ? h.timer : `${h.timer} · no RT priorities (not root)`;
+  $("batch").textContent = `batch ${h.batch.product} · LOT ${h.batch.lot} · EXP ${h.batch.exp}`;
+  $("eLot").textContent = h.batch.lot; $("eExp").textContent = h.batch.exp;
+  $("tickInfo").textContent = `${h.tick_us} µs period`;
+  $("budgetMs").textContent = `deadline ${h.transit_ms} ms`;
+  $("pBug").textContent = h.prio.bug; $("pGate").textContent = h.prio.gate; $("pCam").textContent = h.prio.camera;
+  $("pWeb").textContent = h.prio.web; $("pMid").textContent = h.prio.stress; $("pOcr").textContent = h.prio.ocr;
+  $("speed").value = h.period_ms; $("speedTxt").textContent = `${h.period_ms} ms`; $("perTxt").textContent = h.period_ms;
+  log(`connected: ${h.system}, Tesseract ${h.tesseract}, gate every ${h.tick_us} µs`, "note");
+}
+
+function img(name) {
+  if (!state.images.has(name)) {
+    const i = new Image(); i.src = `/labels/${name}`; i.onload = () => drawCam(); state.images.set(name, i);
+  }
+  return state.images.get(name);
+}
+
+function onPart(e) {
+  img(e.label);
+  state.parts.set(e.id, { id: e.id, label: e.label, born: performance.now(), status: "pending" });
+  for (const [id, p] of state.parts) if (id < e.id - 40) state.parts.delete(id);
+}
+
+function onOcr(e) {
+  const p = state.parts.get(e.id);
+  if (p) { p.ocr = e; if (p.status === "pending") p.status = e.verdict === "PASS" ? "pass-pending" : "reject-pending"; }
+  state.current = e;
+  showFields(e);
+  drawCam();
+}
+
+function onGate(e) {
+  const p = state.parts.get(e.id);
+  // MISSED: the gate fired too late and the carton rode through, whatever the verdict.
+  if (p) { p.status = e.action === "REJECT" ? "reject" : (e.action === "MISSED" ? "missed" : "pass"); p.gateAt = performance.now(); p.gate = e; }
+  const cls = e.action === "PASS" ? "pass" : (e.action === "MISSED" ? "note" : "reject");
+  const wrong = e.correct ? "" : (e.action === "REJECT" ? "  (false reject)" : "  ✖ ESCAPE");
+  log(`#${String(e.id).padStart(4, "0")} ${e.action.padEnd(6)} ${e.why || "all fields match batch"}${wrong}`, cls);
+}
+
+function onStats(s) {
+  state.stress = s.stress; state.period = s.period_ms;
+  state.lat.push(s.late_win_max_us); if (state.lat.length > 240) state.lat.shift();
+  $("latWin").innerHTML = `${fmtUs(s.late_win_max_us)} <small>µs</small>`;
+  const p999 = s.late_p999_us < 0 ? "≥10k" : (s.late_p999_us ? `<${s.late_p999_us}` : "—");
+  $("latMax").innerHTML = `${p999} / ${fmtUs(s.late_max_us)} <small>µs</small>`;
+  $("mWin").classList.toggle("hot", s.late_win_max_us > (state.hello ? state.hello.tick_us : 1000));
+  $("misses").textContent = s.gate_misses; $("mMiss").classList.toggle("hot", s.gate_misses > 0);
+  const max = Math.max(1, ...s.hist);
+  $("hist").innerHTML = s.hist.map((v) => `<div title="${v}" style="height:${v ? Math.max(4, 100 * Math.log10(1 + v) / Math.log10(1 + max)) : 0}%"></div>`).join("");
+  $("cParts").textContent = s.parts; $("cPass").textContent = s.passed; $("cRej").textContent = s.rejected;
+  $("cNoread").textContent = s.noread ? `${s.noread} no verdict in time` : "";
+  $("cCorrect").textContent = s.parts ? `${(100 * s.correct / s.parts).toFixed(1)}%` : "—";
+  $("cCorrectN").textContent = s.parts ? `${s.correct}/${s.parts} · ${s.false_rejects} false rejects` : "";
+  $("cEsc").textContent = s.escapes; $("cEscBox").classList.toggle("alarm", s.escapes > 0);
+  $("cOcr").textContent = s.ocr_p50 ? `${s.ocr_p50.toFixed(0)}/${s.ocr_p95.toFixed(0)}` : "—";
+  $("cOcrMax").textContent = s.ocr_max ? `ms · max ${s.ocr_max.toFixed(0)} ms` : "";
+  $("cRate").textContent = `${(60000 / s.period_ms).toFixed(0)} cartons/min`;
+  $("ocrQ").textContent = s.ocr_queue ? `${s.ocr_queue} waiting` : "idle";
+  $("clients").textContent = `${s.clients} viewer${s.clients === 1 ? "" : "s"}`;
+  $("perTxt").textContent = s.period_ms;
+  $("rMid").classList.toggle("active", s.stress === 1); $("midState").textContent = s.stress === 1 ? "SPINNING" : "off";
+  $("rBug").classList.toggle("active", s.stress === 2); $("rBug").lastElementChild.textContent = s.stress === 2 ? "SPINNING" : "off";
+  $("gateState").textContent = s.stress === 2 ? "STARVED" : "running";
+  ["bOff", "bMid", "bBug"].forEach((b, i) => $(b).classList.toggle("sel", s.stress === i));
+  drawLat();
+}
+
+const fmtUs = (v) => v >= 1000 ? `${(v / 1000).toFixed(v >= 10000 ? 0 : 1)}k` : v.toFixed(v < 10 ? 1 : 0);
+
+// ------------------------------------------------------------- camera view --
+function showFields(e) {
+  const b = state.hello ? state.hello.batch : { lot: "", exp: "" };
+  const set = (id, val, good) => {
+    const el = $(id); el.querySelector(".v").textContent = val || "—";
+    el.className = "field " + (val ? (good ? "ok" : "bad") : "bad");
+  };
+  set("fLot", e.fields.lot, e.fields.lot === b.lot);
+  set("fExp", e.fields.exp, e.fields.exp === b.exp);
+  set("fSn", e.fields.sn, e.fields.sn && !/check digit/.test(e.reason));
+  const v = $("verdict");
+  v.textContent = e.verdict; v.className = "verdict " + (e.verdict === "PASS" ? "pass" : "reject");
+  $("reason").textContent = e.reason || "lot, expiry and serial verified";
+  const ms = e.ocr.ok ? e.ocr.ms : 0;
+  $("ocrMs").textContent = `OCR ${ms.toFixed(0)} ms${e.in_time ? "" : " · LATE"}`;
+  const f = $("budgetFill");
+  f.style.width = `${Math.min(100, 100 * ms / state.transit)}%`;
+  f.style.background = e.in_time ? "var(--accent)" : "var(--bad)";
+  $("camInfo").textContent = `#${e.id} · ${e.label} · ${e.ocr.words ? e.ocr.words.length : 0} words · conf ${e.ocr.mean_conf ?? "—"}`;
+}
+
+function drawCam() {
+  const c = $("camCanvas"), g = c.getContext("2d");
+  g.fillStyle = "#0a0d12"; g.fillRect(0, 0, c.width, c.height);
+  const e = state.current; if (!e) return;
+  const im = img(e.label); if (!im.complete || !im.naturalWidth) return;
+  const sx = c.width / im.naturalWidth, sy = c.height / im.naturalHeight;
+  g.drawImage(im, 0, 0, c.width, c.height);
+  const roi = state.hello ? state.hello.roi : null;
+  if (roi) {
+    g.setLineDash([8, 6]); g.strokeStyle = "rgba(47,196,178,.9)"; g.lineWidth = 2;
+    g.strokeRect(roi[0] * c.width, roi[1] * c.height, roi[2] * c.width, roi[3] * c.height);
+    g.setLineDash([]); g.fillStyle = "rgba(47,196,178,.95)"; g.font = "600 13px ui-monospace, monospace";
+    g.fillText("OCR region", (roi[0] + roi[2]) * c.width - 86, (roi[1] + roi[3]) * c.height - 8);
+  }
+  const bad = e.verdict !== "PASS";
+  for (const w of (e.ocr.words || [])) {
+    if (!/[A-Za-z0-9]/.test(w.t)) continue;
+    const x = w.x * sx, y = w.y * sy, ww = w.w * sx, hh = w.h * sy;
+    const low = w.conf < 60;
+    g.strokeStyle = low ? "#d29922" : (bad ? "#f85149" : "#3fb950"); g.lineWidth = 2;
+    g.fillStyle = low ? "rgba(210,153,34,.15)" : (bad ? "rgba(248,81,73,.12)" : "rgba(63,185,80,.12)");
+    g.fillRect(x - 2, y - 2, ww + 4, hh + 4); g.strokeRect(x - 2, y - 2, ww + 4, hh + 4);
+    g.font = "600 12px ui-monospace, monospace";
+    const tag = `${w.t} ${Math.round(w.conf)}%`, tw = g.measureText(tag).width + 8;
+    g.fillStyle = "rgba(13,17,23,.85)"; g.fillRect(x - 2, y + hh + 3, tw, 16);
+    g.fillStyle = low ? "#d29922" : "#e6edf3"; g.fillText(tag, x + 2, y + hh + 15);
+  }
+}
+
+// ---------------------------------------------------------------- conveyor --
+function drawConv() {
+  const c = $("convCanvas"), dpr = window.devicePixelRatio || 1;
+  const W = c.clientWidth, H = c.clientHeight;
+  if (c.width !== W * dpr) { c.width = W * dpr; c.height = H * dpr; }
+  const g = c.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+  const x0 = 80, xg = Math.round(W * 0.70), beltY = 58, now = performance.now();
+  // belt
+  g.fillStyle = "#1b232d"; g.fillRect(20, beltY + 20, W - 40, 10);
+  const off = (now / 12) % 24;
+  g.strokeStyle = "#2a3441"; g.lineWidth = 2;
+  for (let x = 20 - off; x < W - 20; x += 24) { g.beginPath(); g.moveTo(x, beltY + 20); g.lineTo(x + 8, beltY + 30); g.stroke(); }
+  // camera
+  g.fillStyle = "#2fc4b2"; g.fillRect(x0 - 14, 4, 28, 16);
+  g.beginPath(); g.moveTo(x0 - 6, 20); g.lineTo(x0 - 18, beltY + 18); g.lineTo(x0 + 18, beltY + 18); g.lineTo(x0 + 6, 20); g.closePath();
+  g.fillStyle = "rgba(47,196,178,.10)"; g.fill();
+  g.fillStyle = "#8b98a5"; g.font = "11px ui-monospace, monospace"; g.fillText("CAMERA + OCR", x0 - 38, beltY + 50);
+  // gate
+  const stress2 = state.stress === 2;
+  g.fillStyle = stress2 ? "#f85149" : "#2fc4b2"; g.fillRect(xg - 3, 8, 6, beltY + 12);
+  g.fillStyle = "#8b98a5"; g.textAlign = "right"; g.fillText("REJECT GATE", xg - 8, beltY + 50); g.textAlign = "left";
+  g.strokeStyle = "rgba(248,81,73,.8)"; g.lineWidth = 1.5;
+  g.strokeRect(xg + 34, beltY + 38, 84, 30); g.fillStyle = "rgba(248,81,73,.85)"; g.fillText("reject bin", xg + 46, beltY + 57);
+  g.fillStyle = "#5b6773"; g.fillText("shipping →", W - 92, beltY + 50);
+  $("convInfo").textContent = `camera → gate ${state.transit} ms · carton every ${state.period} ms`;
+  // cartons
+  for (const p of state.parts.values()) {
+    const age = now - p.born, frac = age / state.transit;
+    let x = x0 + frac * (xg - x0), y = beltY, alpha = 1;
+    if (p.status === "reject" && p.gateAt) {
+      const t = Math.min(1, (now - p.gateAt) / 450); x = xg + 6 + t * 70; y = beltY + t * 22;
+      alpha = Math.max(0, 1 - Math.max(0, (now - p.gateAt) / 450 - 1.2));
+    } else if (x > W - 30) { alpha = Math.max(0, 1 - (x - (W - 30)) / 40); }
+    if (alpha <= 0 || x < 0) continue;
+    const col = { pending: "#5b6773", "pass-pending": "#3fb950", "reject-pending": "#f85149", pass: "#3fb950", reject: "#f85149", missed: "#d29922" }[p.status];
+    g.globalAlpha = alpha;
+    g.fillStyle = "#e6edf3"; g.fillRect(x - 20, y - 2, 40, 22);
+    g.fillStyle = col; g.fillRect(x - 20, y - 2, 40, 5);
+    g.fillStyle = "#0d1117"; g.font = "600 10px ui-monospace, monospace"; g.fillText(`#${p.id}`, x - 15, y + 15);
+    if (p.status === "pending" && frac > 0.6) { g.fillStyle = "#d29922"; g.fillText("waiting for OCR", x - 38, y - 8); }
+    g.globalAlpha = 1;
+  }
+  requestAnimationFrame(drawConv);
+}
+
+// ----------------------------------------------------------- latency plot --
+function drawLat() {
+  const c = $("latCanvas"), dpr = window.devicePixelRatio || 1, W = c.clientWidth, H = c.clientHeight;
+  if (c.width !== W * dpr) { c.width = W * dpr; c.height = H * dpr; }
+  const g = c.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+  // log scale 1 us .. 10 s
+  const lo = 0, hi = 7, Y = (us) => H - 14 - (Math.log10(Math.max(1, us)) - lo) / (hi - lo) * (H - 24);
+  g.font = "10px ui-monospace, monospace";
+  for (const [us, lbl] of [[10, "10µs"], [100, "100µs"], [1000, "1ms"], [10000, "10ms"], [100000, "100ms"], [1000000, "1s"]]) {
+    g.strokeStyle = "#1b232d"; g.beginPath(); g.moveTo(40, Y(us)); g.lineTo(W - 6, Y(us)); g.stroke();
+    g.fillStyle = "#5b6773"; g.fillText(lbl, 4, Y(us) + 3);
+  }
+  const tick = state.hello ? state.hello.tick_us : 1000;
+  g.strokeStyle = "rgba(248,81,73,.55)"; g.setLineDash([4, 4]); g.beginPath(); g.moveTo(40, Y(tick)); g.lineTo(W - 6, Y(tick)); g.stroke(); g.setLineDash([]);
+  g.fillStyle = "rgba(248,81,73,.8)"; g.fillText("one period", W - 70, Y(tick) - 4);
+  const n = state.lat.length, dx = (W - 46) / 239;
+  g.beginPath();
+  state.lat.forEach((v, i) => { const x = 40 + (240 - n + i) * dx, y = Y(v); i ? g.lineTo(x, y) : g.moveTo(x, y); });
+  g.strokeStyle = "#2fc4b2"; g.lineWidth = 2; g.stroke();
+  g.fillStyle = "#5b6773"; g.fillText("worst wake-up lateness per 250 ms · last 60 s", 44, H - 2);
+}
+
+// ----------------------------------------------------------------- controls --
+const post = (url) => fetch(url, { method: "POST" }).catch(() => {});
+$("bOff").onclick = () => post("/api/stress?level=0");
+$("bMid").onclick = () => post("/api/stress?level=1");
+$("bBug").onclick = () => post("/api/stress?level=2");
+$("bReset").onclick = () => { state.lat = []; post("/api/reset"); };
+$("speed").oninput = (ev) => { $("speedTxt").textContent = `${ev.target.value} ms`; };
+$("speed").onchange = (ev) => post(`/api/period?ms=${ev.target.value}`);
+
+function log(msg, cls) {
+  const el = $("log"), d = document.createElement("div");
+  d.textContent = `${new Date().toLocaleTimeString()}  ${msg}`; if (cls) d.className = cls;
+  el.prepend(d); while (el.children.length > 12) el.lastChild.remove();
+}
+
+connect();
+requestAnimationFrame(drawConv);
+</script>
+</body>
+</html>

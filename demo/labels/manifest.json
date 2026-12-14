@@ -1,0 +1,273 @@
+{
+  "batch": {
+    "product": "AMOXICILLIN 500 mg",
+    "lot": "K7Q2291",
+    "exp": "2027-08"
+  },
+  "labels": [
+    {
+      "file": "carton_01.png",
+      "defect": "ok",
+      "expected": "PASS",
+      "reason": "",
+      "printed": {
+        "lot": "K7Q2291",
+        "exp": "2027-08",
+        "sn": "335431-3"
+      }
+    },
+    {
+      "file": "carton_02.png",
+      "defect": "ok",
+      "expected": "PASS",
+      "reason": "",
+      "printed": {
+        "lot": "K7Q2291",
+        "exp": "2027-08",
+        "sn": "546459-9"
+      }
+    },
+    {
+      "file": "carton_03.png",
+      "defect": "ok",
+      "expected": "PASS",
+      "reason": "",
+      "printed": {
+        "lot": "K7Q2291",
+        "exp": "2027-08",
+        "sn": "974302-2"
+      }
+    },
+    {
+      "file": "carton_04.png",
+      "defect": "ok",
+      "expected": "PASS",
+      "reason": "",
+      "printed": {
+        "lot": "K7Q2291",
+        "exp": "2027-08",
+        "sn": "401644-0"
+      }
+    },
+    {
+      "file": "carton_05.png",
+      "defect": "smudged",
+      "expected": "REJECT",
+      "reason": "print unreadable",
+      "printed": {
+        "lot": "K7Q2291",
+        "exp": "2027-08",
+        "sn": "368565-8"
+      }
+    },
+    {
+      "file": "carton_06.png",
+      "defect": "bad_serial",
+      "expected": "REJECT",
+      "reason": "serial check digit invalid",
+      "printed": {
+        "lot": "K7Q2291",
+        "exp": "2027-08",
+        "sn": "339343-7"
+      }
+    },
+    {
+      "file": "carton_07.png",
+      "defect": "ok",
+      "expected": "PASS",
+      "reason": "",
+      "printed": {
+        "lot": "K7Q2291",
+        "exp": "2027-08",
+        "sn": "673282-0"
+      }
+    },
+    {
+      "file": "carton_08.png",
+      "defect": "ok",
+      "expected": "PASS",
+      "reason": "",
+      "printed": {
+        "lot": "K7Q2291",
+        "exp": "2027-08",
+        "sn": "360209-1"
+      }
+    },
+    {
+      "file": "carton_09.png",
+      "defect": "ok",
+      "expected": "PASS",
+      "reason": "",
+      "printed": {
+        "lot": "K7Q2291",
+        "exp": "2027-08",
+        "sn": "671596-5"
+      }
+    },
+    {
+      "file": "carton_10.png",
+      "defect": "ok",
+      "expected": "PASS",
+      "reason": "",
+      "printed": {
+        "lot": "K7Q2291",
+        "exp": "2027-08",
+        "sn": "263396-4"
+      }
+    },
+    {
+      "file": "carton_11.png",
+      "defect": "wrong_exp",
+      "expected": "REJECT",
+      "reason": "expiry does not match batch",
+      "printed": {
+        "lot": "K7Q2291",
+        "exp": "2027-02",
+        "sn": "195125-0"
+      }
+    },
+    {
+      "file": "carton_12.png",
+      "defect": "wrong_exp",
+      "expected": "REJECT",
+      "reason": "expiry does not match batch",
+      "printed": {
+        "lot": "K7Q2291",
+        "exp": "2026-08",
+        "sn": "579507-5"
+      }
+    },
+    {
+      "file": "carton_13.png",
+      "defect": "ok",
+      "expected": "PASS",
+      "reason": "",
+      "printed": {
+        "lot": "K7Q2291",
+        "exp": "2027-08",
+        "sn": "265744-3"
+      }
+    },
+    {
+      "file": "carton_14.png",
+      "defect": "ok",
+      "expected": "PASS",
+      "reason": "",
+      "printed": {
+        "lot": "K7Q2291",
+        "exp": "2027-08",
+        "sn": "667051-7"
+      }
+    },
+    {
+      "file": "carton_15.png",
+      "defect": "ok",
+      "expected": "PASS",
+      "reason": "",
+      "printed": {
+        "lot": "K7Q2291",
+        "exp": "2027-08",
+        "sn": "645267-6"
+      }
+    },
+    {
+      "file": "carton_16.png",
+      "defect": "ok",
+      "expected": "PASS",
+      "reason": "",
+      "printed": {
+        "lot": "K7Q2291",
+        "exp": "2027-08",
+        "sn": "339385-7"
+      }
+    },
+    {
+      "file": "carton_17.png",
+      "defect": "ok",
+      "expected": "PASS",
+      "reason": "",
+      "printed": {
+        "lot": "K7Q2291",
+        "exp": "2027-08",
+        "sn": "723546-8"
+      }
+    },
+    {
+      "file": "carton_18.png",
+      "defect": "wrong_lot",
+      "expected": "REJECT",
+      "reason": "lot does not match batch",
+      "printed": {
+        "lot": "K7O2291",
+        "exp": "2027-08",
+        "sn": "833011-0"
+      }
+    },
+    {
+      "file": "carton_19.png",
+      "defect": "ok",
+      "expected": "PASS",
+      "reason": "",
+      "printed": {
+        "lot": "K7Q2291",
+        "exp": "2027-08",
+        "sn": "467181-4"
+      }
+    },
+    {
+      "file": "carton_20.png",
+      "defect": "smudged",
+      "expected": "REJECT",
+      "reason": "print unreadable",
+      "printed": {
+        "lot": "K7Q2291",
+        "exp": "2027-08",
+        "sn": "348193-4"
+      }
+    },
+    {
+      "file": "carton_21.png",
+      "defect": "bad_serial",
+      "expected": "REJECT",
+      "reason": "serial check digit invalid",
+      "printed": {
+        "lot": "K7Q2291",
+        "exp": "2027-08",
+        "sn": "723839-3"
+      }
+    },
+    {
+      "file": "carton_22.png",
+      "defect": "wrong_lot",
+      "expected": "REJECT",
+      "reason": "lot does not match batch",
+      "printed": {
+        "lot": "K7Q2219",
+        "exp": "2027-08",
+        "sn": "747400-0"
+      }
+    },
+    {
+      "file": "carton_23.png",
+      "defect": "ok",
+      "expected": "PASS",
+      "reason": "",
+      "printed": {
+        "lot": "K7Q2291",
+        "exp": "2027-08",
+        "sn": "208062-0"
+      }
+    },
+    {
+      "file": "carton_24.png",
+      "defect": "ok",
+      "expected": "PASS",
+      "reason": "",
+      "printed": {
+        "lot": "K7Q2291",
+        "exp": "2027-08",
+        "sn": "928272-4"
+      }
+    }
+  ]
+}
