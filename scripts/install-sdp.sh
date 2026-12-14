@@ -45,7 +45,7 @@ echo "==> activating your license"
 "$CLT" -syncLicenseKeys "${AUTH[@]}" -activateAll -listLicenseKeys
 
 echo "==> installing QNX SDP 8.0 in $DEST (several GB, takes a while)"
-"$CLT" -mirror "${AUTH[@]}"
+"$CLT" -mirrorBaseline qnx800 "${AUTH[@]}"
 "$CLT" -cleanInstall -destination "$DEST" -installBaseline com.qnx.qnx800 "${AUTH[@]}"
 
 echo
