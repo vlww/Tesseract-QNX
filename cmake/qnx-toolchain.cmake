@@ -21,6 +21,9 @@ if(NOT QNX_ARCH)
   set(QNX_ARCH x86_64)
 endif()
 set(QNX_ARCH "${QNX_ARCH}" CACHE STRING "QNX CPU variant: x86_64 or aarch64le")
+# CMake re-reads this file for its compiler checks (try_compile) in a fresh
+# project; without this they would not see QNX_ARCH and silently use x86_64.
+list(APPEND CMAKE_TRY_COMPILE_PLATFORM_VARIABLES QNX_ARCH QNX_CPU_FLAGS)
 
 if(QNX_ARCH STREQUAL "x86_64")
   set(_qnx_gcc_variant gcc_ntox86_64)

@@ -76,6 +76,7 @@ if [[ "$TARGET" == qnx ]]; then
   [[ -n "${QNX_HOST:-}" && -n "${QNX_TARGET:-}" ]] \
     || die "QNX_HOST/QNX_TARGET not set: run 'source <sdp>/qnxsdp-env.sh' first"
   command -v qcc >/dev/null || die "qcc not on PATH (source qnxsdp-env.sh)"
+  export QNX_ARCH="$ARCH"   # also read by the toolchain file, in every CMake sub-project
   CMAKE_COMMON+=(
     -DCMAKE_TOOLCHAIN_FILE="$ROOT/cmake/qnx-toolchain.cmake"
     -DQNX_ARCH="$ARCH"
