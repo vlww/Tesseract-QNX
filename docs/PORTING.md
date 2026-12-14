@@ -121,8 +121,15 @@ installs a shared library as well, so the build deletes it to keep anything from
   result per `open()`) and an extended attribute (one per path: text or JSON)
   ([`apps/ocrfs/ocrfs.c`](../apps/ocrfs/ocrfs.c)). Clients need no library and no IPC code; a pipe from
   the shell works.
-* **Priorities.** gate 60 (`SCHED_FIFO`) > camera 50 > web 40 > CPU load 30 > OCR 10 (`SCHED_RR`). QNX
+* **Priorities.** gate 60 (`SCHED_FIFO`) > camera 50 > web 40 > CPU load 15 > OCR 10 (`SCHED_RR`). QNX
   always runs the highest-priority ready thread, so OCR, however heavy, never delays the gate.
+* **The network stack is a process with priorities too.** Our first load level ran at 30. On QNX
+  that froze the dashboard: io-sock, the network stack, is an ordinary user-space process whose
+  threads ran below 30, so busy-looping threads at 30 on every CPU starved it, while the gate at 60
+  kept running untouched. On Linux the same test is harmless, because the network stack runs in the
+  kernel. The load now runs at 15 (`--prio-load`), below io-sock; `tests/qnx-evidence.sh` logs
+  io-sock's thread priorities. The same applies to any QNX design: anything a high-priority thread
+  depends on (here, delivery of the dashboard's packets) must not sit below the load you expect.
 
 ## 10. Verification
 

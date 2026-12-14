@@ -59,7 +59,10 @@ struct Options {
   int transit_ms = 1200;  // camera -> reject gate: the OCR deadline
   int tick_us = 1000;     // gate control loop period
   int workers = 1;        // OCR threads
-  int prio_gate = 60, prio_camera = 50, prio_web = 40, prio_stress_mid = 30,
+  // The "below the gate" load runs at 15: under QNX's network stack (io-sock),
+  // so the dashboard stays reachable. At 30 it starved io-sock and the
+  // dashboard froze while the gate itself kept running.
+  int prio_gate = 60, prio_camera = 50, prio_web = 40, prio_stress_mid = 15,
       prio_stress_high = 70, prio_ocr = 10;
   int bug_seconds = 3;    // duration of the "priority bug" stress
   int run_seconds = 0;    // 0 = run until Ctrl-C
@@ -76,7 +79,7 @@ void usage() {
       "  --workers N         OCR threads (default 1)\n"
       "  --run-seconds N     stop after N seconds and print a summary\n"
       "  --labels DIR --web DIR --tessdata DIR --lang L\n"
-      "  --prio-gate N --prio-camera N --prio-web N --prio-ocr N\n");
+      "  --prio-gate N --prio-camera N --prio-web N --prio-load N --prio-ocr N\n");
 }
 
 bool parse_args(int argc, char **argv, Options &o) {
@@ -103,6 +106,7 @@ bool parse_args(int argc, char **argv, Options &o) {
     else if (a == "--prio-camera") o.prio_camera = atoi(need("--prio-camera"));
     else if (a == "--prio-web") o.prio_web = atoi(need("--prio-web"));
     else if (a == "--prio-ocr") o.prio_ocr = atoi(need("--prio-ocr"));
+    else if (a == "--prio-load") o.prio_stress_mid = atoi(need("--prio-load"));
     else if (a == "-h" || a == "--help") {
       usage();
       exit(0);
@@ -553,9 +557,11 @@ void Line::set_stress(int level) {
   if (level == 2) stress_until_ = mono_ns() + int64_t(opt_.bug_seconds) * 1000000000LL;
   stress_level_ = level;
   stress_cv_.notify_all();
-  const char *names[] = {"off", "CPU hogs below the gate (prio 30)",
-                         "PRIORITY BUG: CPU hogs above the gate (prio 70)"};
-  note(std::string("stress: ") + names[level]);
+  std::string name = level == 0 ? "off"
+                     : level == 1 ? "CPU hogs below the gate (prio " + std::to_string(opt_.prio_stress_mid) + ")"
+                                  : "PRIORITY BUG: CPU hogs above the gate (prio " +
+                                        std::to_string(opt_.prio_stress_high) + ")";
+  note("stress: " + name);
 }
 
 std::string Line::hello_json() {

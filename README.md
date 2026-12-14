@@ -71,7 +71,7 @@ on 27 images.
 | Tesseract fixes: cross-compiling configure, `Threads::Threads` instead of `-lpthread` | [`patches/tesseract/`](patches/tesseract/) |
 | Resource manager: `resmgr_attach`, extended OCB/attr, `io_read`/`io_write`/`close_ocb` | [`apps/ocrfs/ocrfs.c`](apps/ocrfs/ocrfs.c) |
 | Periodic timer delivering a **pulse** (`timer_create` + `SIGEV_PULSE_INIT` + `MsgReceivePulse`) | [`apps/common/rt.cpp`](apps/common/rt.cpp) |
-| Priority design: gate 60 > camera 50 > web 40 > load 30 > OCR 10, `SCHED_FIFO`/`SCHED_RR` | [`apps/linecheck/linecheck.cpp`](apps/linecheck/linecheck.cpp) |
+| Priority design: gate 60 > camera 50 > web 40 > network stack (io-sock) > load 15 > OCR 10, `SCHED_FIFO`/`SCHED_RR` | [`apps/linecheck/linecheck.cpp`](apps/linecheck/linecheck.cpp) |
 | `libsocket` for the io-sock network stack | [`apps/CMakeLists.txt`](apps/CMakeLists.txt) |
 | What had to change and why | [`docs/PORTING.md`](docs/PORTING.md) |
 

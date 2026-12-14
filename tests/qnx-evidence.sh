@@ -26,6 +26,9 @@ cp demo/labels/carton_01.png /dev/ocr.json && cat /dev/ocr.json | cut -c1-300
 echo
 pidin -p ocrfs 2>/dev/null | head -6
 
+echo "### NETWORK STACK THREAD PRIORITIES"
+pidin -p io-sock 2>/dev/null | head -12
+
 echo "### LINECHECK"
 # LINECHECK_ARGS / LINECHECK_DOTPRODUCT: set by `vm.sh bake` for emulated CPUs
 if [ -n "${LINECHECK_DOTPRODUCT:-}" ]; then DOTPRODUCT=$LINECHECK_DOTPRODUCT; export DOTPRODUCT; fi
