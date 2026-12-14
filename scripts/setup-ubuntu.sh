@@ -6,7 +6,7 @@ set -euo pipefail
 
 sudo apt-get update
 sudo apt-get install -y build-essential cmake ninja-build git pkg-config file \
-  python3 python3-pil curl unzip openssh-client \
+  python3 python3-pil curl unzip openssh-client net-tools \
   qemu-system-x86 qemu-utils libvirt-daemon-system libvirt-clients bridge-utils
 
 # libvirt's default network provides the virbr0 bridge the QNX VM attaches to.

@@ -6,7 +6,7 @@ ported to **QNX 8.0**, with a real-time machine-vision demo that shows why you w
 | | |
 |---|---|
 | Upstream projects | [tesseract-ocr/tesseract](https://github.com/tesseract-ocr/tesseract) 5.5.5 (Apache-2.0), [DanBloomberg/leptonica](https://github.com/DanBloomberg/leptonica) 1.87.0 (BSD-2) |
-| Upstream contribution | [`patches/tesseract/0001`](patches/tesseract/0001-cmake-do-not-try_run-the-Leptonica-TIFF-test-when-cr.patch): Tesseract could not be cross-compiled at all; sent upstream (PR link below) |
+| Upstream contributions | [`patches/tesseract/`](patches/tesseract/): **0001** Tesseract could not be configured for any cross target (`try_run`); **0002** it hard-coded `-lpthread`, which QNX does not have. Both apply to current upstream master. |
 | QNX version | QNX SDP 8.0 (QNX OS 8.0.0) |
 | Targets | x86_64 (QEMU/KVM, used for the demo video) and aarch64le (Raspberry Pi 4/5, build-tested) |
 | Toolchain | QNX `qcc`/`q++` (GCC 12) through CMake, [`cmake/qnx-toolchain.cmake`](cmake/qnx-toolchain.cmake) |
@@ -68,7 +68,7 @@ on 27 images.
 | What | Where |
 |---|---|
 | CMake toolchain for QNX 8.0 (qcc variants, SDP sysroot, x86_64/aarch64le) | [`cmake/qnx-toolchain.cmake`](cmake/qnx-toolchain.cmake) |
-| Cross-compilation fix for Tesseract's configure (sent upstream) | [`patches/tesseract/`](patches/tesseract/) |
+| Tesseract fixes: cross-compiling configure, `Threads::Threads` instead of `-lpthread` | [`patches/tesseract/`](patches/tesseract/) |
 | Resource manager: `resmgr_attach`, extended OCB/attr, `io_read`/`io_write`/`close_ocb` | [`apps/ocrfs/ocrfs.c`](apps/ocrfs/ocrfs.c) |
 | Periodic timer delivering a **pulse** (`timer_create` + `SIGEV_PULSE_INIT` + `MsgReceivePulse`) | [`apps/common/rt.cpp`](apps/common/rt.cpp) |
 | Priority design: gate 60 > camera 50 > web 40 > load 30 > OCR 10, `SCHED_FIFO`/`SCHED_RR` | [`apps/linecheck/linecheck.cpp`](apps/linecheck/linecheck.cpp) |

@@ -26,7 +26,24 @@ and `find_package(TIFF)`, as it already did with CMake < 3.25. The "Leptonica wa
 support" message is only printed when the test actually ran. Native builds are unchanged: we checked
 that the native configure output is identical before and after the patch.
 
-## 2. Image I/O without temporary files
+## 2. `-lpthread` does not exist on QNX (fixed, sent upstream)
+
+With configure fixed, the library compiled, but linking the `tesseract` command-line tool failed:
+
+```
+x86_64-pc-nto-qnx8.0.0-ld: cannot find -lpthread
+```
+
+QNX has no separate `libpthread`: POSIX threads are part of `libc`, as on Android. Tesseract's
+`CMakeLists.txt` hard-coded `pthread` for every `UNIX` platform except Android.
+
+**Fix** ([`patches/tesseract/0002-…patch`](../patches/tesseract/)): use `find_package(Threads)` and link
+`Threads::Threads`. CMake then resolves the right flags per platform: nothing on QNX, Android and
+glibc ≥ 2.34, and `-pthread` or `-lpthread` where they are needed. The installed `TesseractConfig.cmake`
+gets a matching `find_dependency(Threads)` so that projects linking the static library keep working.
+We checked that the Linux build and the demo apps linking against the installed package are unchanged.
+
+## 3. Image I/O without temporary files
 
 Leptonica reads images from memory (`pixReadMem`). For most formats it wraps the buffer in a `FILE *`
 with `fmemopen()`. If configure does not find `fmemopen` (see `HAVE_FMEMOPEN` in
@@ -38,7 +55,7 @@ PNG is the exception. Leptonica decodes PNG straight from memory through libpng 
 app feeds Tesseract PNG from memory. Nothing touches the filesystem per frame, whatever the C library
 provides.
 
-## 3. No libtiff, so no debug fonts
+## 4. No libtiff, so no debug fonts
 
 Every `TessBaseAPI` constructs a `DebugPixa`, which builds Leptonica bitmap fonts to annotate debug
 images. Leptonica stores those fonts **TIFF-encoded**, so without libtiff every start printed:
@@ -52,7 +69,7 @@ Tesseract has a switch for this, `TESSERACT_DISABLE_DEBUG_FONTS`, but no CMake o
 it with `CMAKE_PROJECT_INCLUDE` ([`cmake/tesseract-extra.cmake`](../cmake/tesseract-extra.cmake)) rather
 than overriding `CMAKE_CXX_FLAGS`, which would discard the toolchain's flags.
 
-## 4. SIMD dispatch on QNX
+## 5. SIMD dispatch on QNX
 
 Tesseract picks its dot-product kernel (the LSTM's hot loop) at run time:
 
@@ -67,7 +84,7 @@ Tesseract picks its dot-product kernel (the LSTM's hot loop) at run time:
   `scripts/build.sh --arch aarch64le --cpu-flags "-mcpu=cortex-a76"` (Raspberry Pi 5).
   A generic aarch64le build stays correct on every ARMv8 CPU.
 
-## 5. Toolchain
+## 6. Toolchain
 
 [`cmake/qnx-toolchain.cmake`](../cmake/qnx-toolchain.cmake) follows the conventions of the official
 QNX ports (`qnx-ports/build-files`):
@@ -80,21 +97,21 @@ QNX ports (`qnx-ports/build-files`):
   `aarch64.*` and `x86_64` to pick its SIMD sources, so both work as-is;
 * finding packages in the SDP target tree (`$QNX_TARGET`, `$QNX_TARGET/<arch>`) and in our staging prefix.
 
-## 6. Self-contained static binaries
+## 7. Self-contained static binaries
 
 Everything is linked statically (`BUILD_SHARED_LIBS=OFF`, PIC objects), and libpng and zlib are built
 from source into the staging prefix. The port therefore does not depend on which optional packages are
 installed in your SDP, and the bundle runs on a stock QNX image with no `LD_LIBRARY_PATH`. zlib always
 installs a shared library as well, so the build deletes it to keep anything from linking it by accident.
 
-## 7. Threads and scheduling
+## 8. Threads and scheduling
 
 * OpenMP stays off (`OPENMP_BUILD=OFF`, also Tesseract's default). An OpenMP pool would create threads
   that the application does not place in its priority design. The apps parallelize by running one
   `TessBaseAPI` per thread instead, each at a priority the application chooses.
 * Sockets on QNX 8.0 come from `libsocket` (io-sock stack), linked only on QNX.
 
-## 8. QNX-native pieces of the apps
+## 9. QNX-native pieces of the apps
 
 * **Periodic timer → pulse.** The gate loop in `linecheck` is woken by a POSIX timer whose event is a
   QNX pulse (`SIGEV_PULSE_INIT`), received with `MsgReceivePulse()` on a private channel. The pulse
@@ -107,7 +124,7 @@ installs a shared library as well, so the build deletes it to keep anything from
 * **Priorities.** gate 60 (`SCHED_FIFO`) > camera 50 > web 40 > CPU load 30 > OCR 10 (`SCHED_RR`). QNX
   always runs the highest-priority ready thread, so OCR, however heavy, never delays the gate.
 
-## 9. Verification
+## 10. Verification
 
 `tests/run-tests.sh` runs on the target and compares, **byte for byte**, the text QNX recognizes
 against the Linux x86_64 build of the same sources (`tests/expected/`, made by
@@ -116,3 +133,19 @@ kernel, because the SIMD kernels round differently and the target may not have t
 emulated QEMU CPU has no AVX2). Identical text then means the port did not change behavior: same image
 decoding, same layout analysis, same model loading and the same LSTM arithmetic. The SIMD kernels are still what
 `linecheck` and `ocrbench` use by default; their speed is reported separately.
+
+## 11. Running QNX 8.0 under QEMU without KVM
+
+Cloud VMs without nested virtualization (for example Azure for Students sizes) have no `/dev/kvm`, so
+QEMU emulates the CPU (TCG). Three things we hit, all handled by [`scripts/vm.sh`](../scripts/vm.sh):
+
+* **`sshd` crashed at boot with `Memory fault`.** Without KVM, mkqnximage's QEMU runner selects
+  `--cpu max`, a model that advertises every extension TCG knows about, and the guest's crypto code
+  trips on one of them. `vm.sh` writes `-cpu Nehalem` (SSE4.2) to `local/snippets/qemu_options.custom`,
+  mkqnximage's supported hook for extra QEMU options, so the SDP itself is not modified. QEMU uses the
+  last `-cpu` it is given. `QNX_QEMU_CPU` overrides the model.
+* `--sshd-pregen=yes` generates the guest's SSH host keys at image build time instead of first boot.
+* `mkqnximage --getip` needs the host's `arp` command (`net-tools` on Ubuntu).
+
+Emulated timing is not QNX timing: latency numbers measured this way show the *shape* of the behavior
+(what stays flat, what degrades), not what QNX achieves on real hardware or under KVM.
