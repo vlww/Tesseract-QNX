@@ -111,14 +111,17 @@ source ~/qnx800/qnxsdp-env.sh
 scripts/build.sh                       # QNX 8.0 x86_64 -> build/qnx-x86_64/tesseract-qnx-qnx-x86_64.tar.gz
 scripts/build.sh --arch aarch64le        # QNX 8.0 aarch64le (Raspberry Pi 4/5)
 
-scripts/vm.sh create && scripts/vm.sh run   # QNX 8.0 VM (mkqnximage), terminal 1
-scripts/deploy.sh                      # terminal 2: copy the bundle to the VM
-
-ssh root@$(scripts/vm.sh ip)
-cd tesseract-qnx
-tests/run-tests.sh                     # port checks
-bin/linecheck                          # then open http://<vm-ip>:8080/
+scripts/vm.sh create                   # QNX 8.0 VM image (mkqnximage)
+scripts/vm.sh bake                     # put the bundle on the image's /data partition
+scripts/vm.sh start                    # boot: runs the checks, then starts linecheck
+                                       # (output in build/vm/console.log)
+scripts/vm.sh console                  # root shell on QNX; the bundle is in /data/tesseract-qnx
+# dashboard: http://$(scripts/vm.sh ip):8080/  (scripts/expose.sh forwards it to other machines)
 ```
+
+At boot, [`tests/qnx-evidence.sh`](tests/qnx-evidence.sh) runs `tests/run-tests.sh`, `ocrbench` and
+`ocrfs`, then starts `linecheck`, all on the serial console. If the image's sshd works on your host,
+`scripts/deploy.sh` copies the bundle over ssh instead.
 
 `scripts/build.sh --target host` builds the same sources for Linux. That build is the baseline the
 tests compare against (`scripts/make-expected.sh`).
@@ -132,13 +135,13 @@ Bundle layout on the target: `bin/` (tesseract, linecheck, ocrfs, ocrbench), `sh
 versions.env            upstream URLs and pinned tags
 cmake/                  QNX toolchain file; build-time switches injected into Tesseract
 patches/tesseract/      our changes to Tesseract (git format-patch, applied with git am)
-scripts/                build.sh, vm.sh, deploy.sh, setup-ubuntu.sh, make-expected.sh
+scripts/                build.sh, vm.sh, expose.sh, deploy.sh, setup-ubuntu.sh, make-expected.sh
 apps/common/            OCR engine wrapper, real-time helpers, tiny HTTP/SSE server
 apps/linecheck/         the inspection-line demo
 apps/ocrfs/             the /dev/ocr resource manager
 apps/ocrbench/          batch OCR + timing, used by the tests
 demo/                   dashboard (web/), carton labels + ground truth (labels/), label generator
-tests/                  test images, expected Linux output, run-tests.sh
+tests/                  test images, expected Linux output, run-tests.sh, qnx-evidence.sh
 docs/                   PORTING.md, CODELAB.md, DEMO.md
 evidence/               logs captured on QNX
 ```

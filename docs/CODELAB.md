@@ -38,13 +38,20 @@ set(CMAKE_C_COMPILER   $ENV{QNX_HOST}/usr/bin/qcc)
 set(CMAKE_CXX_COMPILER $ENV{QNX_HOST}/usr/bin/q++)
 set(CMAKE_C_COMPILER_TARGET   gcc_ntox86_64)        # CMake turns this into -Vgcc_ntox86_64
 set(CMAKE_CXX_COMPILER_TARGET gcc_ntox86_64)
-set(CMAKE_C_FLAGS_INIT   "-D_QNX_SOURCE")           # full QNX/POSIX API in the SDP headers
-set(CMAKE_CXX_FLAGS_INIT "-D_QNX_SOURCE")
+set(CMAKE_C_FLAGS_INIT   "-Vgcc_ntox86_64 -D_QNX_SOURCE")   # -D: full QNX/POSIX API
+set(CMAKE_CXX_FLAGS_INIT "-Vgcc_ntox86_64 -D_QNX_SOURCE")
 list(APPEND CMAKE_FIND_ROOT_PATH $ENV{QNX_TARGET} $ENV{QNX_TARGET}/x86_64)
+list(APPEND CMAKE_TRY_COMPILE_PLATFORM_VARIABLES QNX_ARCH)
 ```
 
 > **Why `CMAKE_<LANG>_COMPILER_TARGET`?** `qcc` is a driver for several GCC variants. CMake knows
-> that and passes `-V<target>` everywhere, including when it identifies the compiler.
+> that and passes `-V<target>` when it compiles, including when it identifies the compiler.
+>
+> **Why `-V` in the flags too, and `CMAKE_TRY_COMPILE_PLATFORM_VARIABLES`?** Two traps we fell into
+> when we first built for aarch64le: libpng runs the compiler itself with only the flags (to generate
+> `pnglibconf.h`), and CMake's compiler checks re-read the toolchain file in a fresh project that
+> doesn't see `-DQNX_ARCH`. Either way qcc fell back to its default variant, **x86_64**, and the
+> aarch64 build failed with x86 errors. A build for the default architecture never shows this.
 
 Keep `CMAKE_SYSTEM_PROCESSOR` at the QNX names. Many projects (Tesseract included) match `x86_64` or
 `aarch64*` to choose SIMD code.
@@ -101,29 +108,36 @@ grep -rn "getauxval\|/proc/\|__linux__\|epoll\|prctl" build/src/tesseract/src
 
 Tesseract uses `getauxval(AT_HWCAP)` on Linux to find ARM's dot-product instructions. QNX doesn't
 have it, and its system page (`cpuinfo` flags) reports NEON and SVE but not dot-product. The code
-still compiles, because those paths are under `#if defined(__linux__)`, but on ARM you'd silently get
-the slower kernel. The fix is to tell the compiler the CPU:
+still compiles, because those paths are under `#if defined(__linux__)`, so on ARM the run-time choice
+falls back to the plain NEON kernel, which is correct on every 64-bit Arm CPU.
+
+You'd normally fix that by telling the compiler the CPU (`-mcpu=cortex-a76`), but the SDP's
+`gcc_ntoaarch64le` variant passes `-march=armv8-a` itself, and that wins. The aarch64 build also hit
+a GCC 10–12 bug: it won't inline `vdotq_s32` into a function marked `target("+dotprod")`. Upstream
+had fixed that a week earlier, after the 5.5.5 release, so patch 0003 backports their fix:
 
 ```sh
 scripts/build.sh --arch aarch64le        # Raspberry Pi 4/5
 ```
-
-which defines `__ARM_FEATURE_DOTPROD`, and Tesseract then selects the fast kernel at compile time.
 
 ## 5. Build everything and boot QNX (15 min)
 
 ```sh
 scripts/build.sh                    # deps, leptonica, tesseract, apps, model, bundle
 scripts/vm.sh create                # mkqnximage --type=qemu --arch=x86_64
-scripts/vm.sh run                   # terminal 1: QNX console
-scripts/deploy.sh                   # terminal 2: scp the bundle, unpack in ~/tesseract-qnx
-ssh root@$(scripts/vm.sh ip)
+scripts/vm.sh bake                  # put the bundle in the image's /data partition
+scripts/vm.sh start                 # boot; tests/qnx-evidence.sh runs at boot (build/vm/console.log)
+scripts/vm.sh console               # a root shell on the QNX serial console (detach: Ctrl-b d)
 ```
+
+`bake` needs no network: it adds the bundle to the image with mkqnximage's `data_files.custom`
+snippet (one buildfile line per file) and starts the checks from `post_start.custom`. If the image's
+`sshd` works on your host, `scripts/deploy.sh` copies the bundle over ssh instead.
 
 On QNX:
 
 ```sh
-cd tesseract-qnx
+cd /data/tesseract-qnx
 uname -a                                        # QNX ... 8.0.0 ... x86_64
 bin/tesseract tests/images/doc_notice.png - --tessdata-dir share/tessdata
 ```
@@ -137,7 +151,7 @@ sources built for Linux**.
 # on the host
 scripts/build.sh --target host && scripts/make-expected.sh
 # on QNX
-tests/run-tests.sh      # ... RESULT: 27 of 27 results identical to Linux x86_64
+sh tests/run-tests.sh   # ... RESULT: 27 of 27 results identical to Linux x86_64
 ```
 
 Identical bytes across 27 images cover model loading, image decoding, layout analysis and the LSTM's
@@ -154,7 +168,7 @@ answers `open/read/write/close` messages. Open [`apps/ocrfs/ocrfs.c`](../apps/oc
 * an **extended OCB** (`#define IOFUNC_OCB_T struct ocr_ocb`) keeps each `open()`'s image and result apart.
 
 ```sh
-bin/ocrfs -r 0.03,0.40,0.68,0.45 -v &
+bin/ocrfs -d share/tessdata -r 0.03,0.40,0.68,0.45 -v &
 cp demo/labels/carton_01.png /dev/ocr && cat /dev/ocr
 exec 3<>/dev/ocr.json; cat demo/labels/carton_02.png >&3; cat <&3; exec 3<&-
 ```
@@ -165,13 +179,18 @@ Every request is a message, and QNX runs the server thread at the **client's** p
 ## 8. Real-time: keep a deadline next to heavy OCR (10 min)
 
 ```sh
-bin/linecheck          # open http://<vm-ip>:8080/
+bin/linecheck          # open http://<vm-ip>:8080/ (the baked image already started it at boot)
 ```
 
 `linecheck` runs a 1 kHz reject-gate loop (QNX timer → pulse → `MsgReceivePulse`, priority 60) next to
-Tesseract (priority 10). Click **Hog all CPUs below gate**: OCR starves and cartons fail safe, while
-the gate's wake-up lateness doesn't move. Then click **Priority bug**: the same load at priority 70
-stalls the gate for 3 seconds. The rule is to give priorities by deadline, not by importance.
+Tesseract (priority 10). Click **Hog all CPUs below gate**: a busy thread at priority 15 on every CPU.
+OCR starves and cartons fail safe, while the gate never misses an actuation. Then click **Priority
+bug**: the same load at priority 70 stalls the gate for 3 seconds. The rule is to give priorities by
+deadline, not by importance.
+
+> **The trap we fell into:** our load first ran at 30, and the dashboard froze. io-sock, QNX's
+> network stack, is an ordinary process at priority 21 (`pidin -p io-sock`), so the load starved it.
+> On QNX, check the priority of every service your real-time path depends on, not just your own threads.
 
 ---
 

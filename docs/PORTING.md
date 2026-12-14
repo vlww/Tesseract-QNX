@@ -162,7 +162,8 @@ QEMU emulates the CPU (TCG). What we hit, and how [`scripts/vm.sh`](../scripts/v
   file, with permissions) and runs [`tests/qnx-evidence.sh`](../tests/qnx-evidence.sh) from
   `local/snippets/post_start.custom`. Everything the tests print goes to the serial console, which
   mkqnximage logs on the host. Networking is unaffected, so the dashboard is still served over the bridge.
-  On a host with KVM, `vm.sh ssh` and `deploy.sh` work as usual.
+  Where the image's sshd works, `vm.sh ssh` and `deploy.sh` copy and run the bundle over ssh instead
+  (we could not test that path: our only host was this VM).
 * `mkqnximage --getip` needs the host's `arp` command (`net-tools` on Ubuntu).
 
 Emulated timing is not QNX timing: latency numbers measured this way show the *shape* of the behavior
