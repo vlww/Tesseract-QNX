@@ -2,6 +2,8 @@
 
 ![Port a CMake library to QNX 8.0](media/codelab/hero.gif)
 
+**Read it step by step at [vlww.github.io/Tesseract-QNX/codelab](https://vlww.github.io/Tesseract-QNX/codelab/)**
+
 **What you'll build:** Tesseract OCR running on QNX OS 8.0 in QEMU, cross-compiled from a Linux host,
 with its output checked byte for byte against a Linux build, and then used from a QNX resource manager.
 **Time:** about 100 minutes, mostly compile time. **Level:** comfortable with a Linux shell and CMake;

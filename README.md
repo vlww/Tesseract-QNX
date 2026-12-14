@@ -12,6 +12,7 @@ ported to **QNX 8.0**, with a real-time machine-vision demo that shows why you w
 | QNX version | QNX SDP 8.0 (QNX OS 8.0.0) |
 | Targets | x86_64 (QEMU; tests, demo and video) and aarch64le (Raspberry Pi 4/5, build-tested) |
 | Toolchain | QNX `qcc`/`q++` (GCC 12) through CMake, [`cmake/qnx-toolchain.cmake`](cmake/qnx-toolchain.cmake) |
+| Codelab | [vlww.github.io/Tesseract-QNX/codelab](https://vlww.github.io/Tesseract-QNX/codelab/), step by step: port a CMake library to QNX 8.0 |
 | Hackathon category | Open-Source Contribution & Ports |
 
 Before this port, Tesseract and Leptonica did not exist for QNX: they are not on the
