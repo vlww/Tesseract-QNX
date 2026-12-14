@@ -1,7 +1,7 @@
-From 34405191cd49b6a12c1a76d3d9fe50c9ad83a057 Mon Sep 17 00:00:00 2001
-From: tesseract-qnx <port@example.invalid>
-Date: Mon, 14 Dec 2026 00:03:18 -0600
-Subject: [PATCH] cmake: do not try_run() the Leptonica TIFF test when
+From 5d584f65a52e4c34073b921670bbd2a7f2234e1a Mon Sep 17 00:00:00 2001
+From: vlww <101656193+vlww@users.noreply.github.com>
+Date: Mon, 14 Dec 2026 13:42:16 -0600
+Subject: [PATCH 1/2] cmake: do not try_run() the Leptonica TIFF test when
  cross-compiling
 
 try_run() cannot execute a target binary when cross-compiling without
@@ -18,7 +18,7 @@ Found while porting Tesseract to QNX 8.0.
  2 files changed, 7 insertions(+), 1 deletion(-)
 
 diff --git a/CMakeLists.txt b/CMakeLists.txt
-index 3a9689d..addd52f 100644
+index 619faed..8bbe39b 100644
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
 @@ -459,7 +459,7 @@ check_leptonica_tiff_support()

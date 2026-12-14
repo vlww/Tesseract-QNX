@@ -1,7 +1,7 @@
-From 9615225e906e5684ab3417174546a32ddb36948c Mon Sep 17 00:00:00 2001
-From: tesseract-qnx <port@example.invalid>
-Date: Mon, 14 Dec 2026 01:04:00 -0600
-Subject: [PATCH] cmake: link threads with Threads::Threads instead of
+From 52cb1e43f4970c05de23a518fe3e61640e146491 Mon Sep 17 00:00:00 2001
+From: vlww <101656193+vlww@users.noreply.github.com>
+Date: Mon, 14 Dec 2026 13:42:16 -0600
+Subject: [PATCH 2/2] cmake: link threads with Threads::Threads instead of
  -lpthread
 
 QNX has no libpthread: POSIX threads are part of libc, as on Android,
@@ -19,7 +19,7 @@ of the static library.
  2 files changed, 9 insertions(+), 4 deletions(-)
 
 diff --git a/CMakeLists.txt b/CMakeLists.txt
-index addd52f..8f2aba1 100644
+index 8bbe39b..49050e1 100644
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
 @@ -376,9 +376,11 @@ endif()
@@ -37,7 +37,7 @@ index addd52f..8f2aba1 100644
  elseif(WIN32)
    set(LIB_Ws2_32 Ws2_32)
  endif()
-@@ -874,7 +876,7 @@ if(HAVE_TIFFIO_H AND WIN32)
+@@ -876,7 +878,7 @@ if(HAVE_TIFFIO_H AND WIN32)
  endif()
  
  if(OPENMP_BUILD AND UNIX)

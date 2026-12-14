@@ -1,10 +1,12 @@
 # Porting notes: Tesseract and Leptonica on QNX 8.0
 
+Upstream pull request for fixes 1 and 2: [tesseract-ocr/tesseract#4802](https://github.com/tesseract-ocr/tesseract/pull/4802).
+
 What it took to build Tesseract 5.5.5 and Leptonica 1.87.0 for QNX OS 8.0, what we changed, and why.
 Everything here is reproducible with `scripts/build.sh`. The configure and build logs of each component
 land in `build/qnx-<arch>/logs/`.
 
-## 1. Tesseract could not be configured for any cross target (fixed, proposed upstream)
+## 1. Tesseract could not be configured for any cross target (fixed, upstream PR #4802)
 
 Tesseract 5.5.5 checks whether Leptonica was built with TIFF support by compiling a small program and
 **running** it (`try_run()` in `cmake/CheckFunctions.cmake`, CMake ≥ 3.25). When cross-compiling, CMake
@@ -26,7 +28,7 @@ and `find_package(TIFF)`, as it already did with CMake < 3.25. The "Leptonica wa
 support" message is only printed when the test actually ran. Native builds are unchanged: we checked
 that the native configure output is identical before and after the patch.
 
-## 2. `-lpthread` does not exist on QNX (fixed, proposed upstream)
+## 2. `-lpthread` does not exist on QNX (fixed, upstream PR #4802)
 
 With configure fixed, the library compiled, but linking the `tesseract` command-line tool failed:
 

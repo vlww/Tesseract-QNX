@@ -8,7 +8,7 @@ ported to **QNX 8.0**, with a real-time machine-vision demo that shows why you w
 | | |
 |---|---|
 | Upstream projects | [tesseract-ocr/tesseract](https://github.com/tesseract-ocr/tesseract) 5.5.5 (Apache-2.0), [DanBloomberg/leptonica](https://github.com/DanBloomberg/leptonica) 1.87.0 (BSD-2) |
-| Upstream contributions | [`patches/tesseract/`](patches/tesseract/): **0001** Tesseract could not be configured for any cross target (`try_run`); **0002** it hard-coded `-lpthread`, which QNX does not have (both apply to current upstream `main`); **0003** backport of an upstream fix (#4741, after 5.5.5) so GCC 12 builds the aarch64 dot-product kernel. |
+| Upstream contributions | [`patches/tesseract/`](patches/tesseract/): **0001** Tesseract could not be configured for any cross target (`try_run`); **0002** it hard-coded `-lpthread`, which QNX does not have. Both are open upstream as [tesseract-ocr/tesseract#4802](https://github.com/tesseract-ocr/tesseract/pull/4802); **0003** backport of an upstream fix (#4741, after 5.5.5) so GCC 12 builds the aarch64 dot-product kernel. |
 | QNX version | QNX SDP 8.0 (QNX OS 8.0.0) |
 | Targets | x86_64 (QEMU; tests, demo and video) and aarch64le (Raspberry Pi 4/5, build-tested) |
 | Toolchain | QNX `qcc`/`q++` (GCC 12) through CMake, [`cmake/qnx-toolchain.cmake`](cmake/qnx-toolchain.cmake) |
