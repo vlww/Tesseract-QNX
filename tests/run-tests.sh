@@ -10,6 +10,11 @@
 # Written for the QNX shell (POSIX sh); uses only uname, cmp, tr and cat.
 
 cd "$(dirname "$0")/.." || exit 1
+# Use Tesseract's portable dot-product kernel for the comparison: the SIMD
+# kernels (SSE, AVX2, FMA, NEON) round differently, and the QNX target may not
+# have the host's CPU features (for example under QEMU emulation).
+DOTPRODUCT=generic
+export DOTPRODUCT
 OUT=tests/out
 TD=share/tessdata
 mkdir -p "$OUT"

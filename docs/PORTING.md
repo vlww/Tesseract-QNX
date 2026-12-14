@@ -111,5 +111,8 @@ installs a shared library as well, so the build deletes it to keep anything from
 
 `tests/run-tests.sh` runs on the target and compares, **byte for byte**, the text QNX recognizes
 against the Linux x86_64 build of the same sources (`tests/expected/`, made by
-`scripts/make-expected.sh`), on 3 documents and 24 carton labels. Identical text means the port did not
-change behavior: same parsing, same model loading, same SIMD math.
+`scripts/make-expected.sh`), on 3 documents and 24 carton labels. Both sides run with `DOTPRODUCT=generic`, Tesseract's portable dot-product
+kernel, because the SIMD kernels round differently and the target may not have the host's CPU features (an
+emulated QEMU CPU has no AVX2). Identical text then means the port did not change behavior: same image
+decoding, same layout analysis, same model loading and the same LSTM arithmetic. The SIMD kernels are still what
+`linecheck` and `ocrbench` use by default; their speed is reported separately.

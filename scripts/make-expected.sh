@@ -8,6 +8,7 @@ BIN="$ROOT/build/host-$(uname -m)/stage/bin"
 TD="$ROOT/build/tessdata"
 EXP="$ROOT/tests/expected"
 mkdir -p "$EXP"
+export DOTPRODUCT=generic   # same portable kernel as tests/run-tests.sh
 rm -f "$EXP"/*.txt
 "$BIN/ocrbench" --tessdata "$TD" --psm 3 --out "$EXP" "$ROOT"/tests/images/*.png
 "$BIN/ocrbench" --tessdata "$TD" --psm 6 --roi 0.03,0.40,0.68,0.45 --out "$EXP" "$ROOT"/demo/labels/*.png
