@@ -1,0 +1,51 @@
+From 0a430c7ed57deba5680a193f29b612b71f9f2082 Mon Sep 17 00:00:00 2001
+From: vlww <101656193+vlww@users.noreply.github.com>
+Date: Mon, 14 Dec 2026 10:33:01 -0600
+Subject: [PATCH] arch: build the NEON SDOT kernel with g++ 10 to 12
+
+g++ 10 to 12 refuse to inline the arm_neon.h dot product intrinsics
+into a function with target("+dotprod") when the code is built for
+armv8-a ("target specific option mismatch"). This is the default of
+the QNX SDP 8.0 aarch64le compiler (GCC 12.2), so the build fails.
+
+Backport of the guard from upstream commit 9e26afd (#4741), which uses
+the full architecture name for these compilers.
+---
+ src/arch/intsimdmatrixneon.cpp | 19 ++++++++++++++++++-
+ 1 file changed, 18 insertions(+), 1 deletion(-)
+
+diff --git a/src/arch/intsimdmatrixneon.cpp b/src/arch/intsimdmatrixneon.cpp
+index 24d00c0..61b1d77 100644
+--- a/src/arch/intsimdmatrixneon.cpp
++++ b/src/arch/intsimdmatrixneon.cpp
+@@ -40,9 +40,26 @@
+ #      define TARGET_DOTPROD __attribute__((target("+dotprod")))
+ #    endif
+ #  elif defined(__aarch64__) && defined(__GNUC__)
+-#    if __GNUC__ >= 10
++#    if __GNUC__ >= 13
+ #      define HAVE_NEON_DOTPROD
+ #      define TARGET_DOTPROD __attribute__((target("+dotprod")))
++#    elif __GNUC__ >= 10
++// g++ 10 to 12 do not inline the intrinsics of arm_neon.h (built for
++// armv8.2-a+dotprod) into a function with target("+dotprod") if the code is
++// built for an older architecture ("target specific option mismatch"), but
++// accept the full architecture name. That name replaces the architecture and
++// its features, so it is only used for code built for an architecture before
++// Armv8.2 (no FP16), with the crypto extension added if it is enabled.
++#      define HAVE_NEON_DOTPROD
++#      if defined(__ARM_FEATURE_FP16_SCALAR_ARITHMETIC) || \
++          defined(__ARM_FEATURE_FP16_VECTOR_ARITHMETIC)
++#        define TARGET_DOTPROD __attribute__((target("+dotprod")))
++#      elif defined(__ARM_FEATURE_CRYPTO)
++#        define TARGET_DOTPROD \
++          __attribute__((target("arch=armv8.2-a+dotprod+crypto")))
++#      else
++#        define TARGET_DOTPROD __attribute__((target("arch=armv8.2-a+dotprod")))
++#      endif
+ #    endif
+ #  endif
+ 
+-- 
+2.43.0
+

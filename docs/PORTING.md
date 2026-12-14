@@ -80,9 +80,15 @@ Tesseract picks its dot-product kernel (the LSTM's hot loop) at run time:
   QNX has neither. QNX's system page does describe CPU features, but its `cpuinfo` flags for AArch64
   cover NEON (`AARCH64_CPU_FLAG_SIMD`) and SVE, not dot-product or i8mm. So there is no reliable way to
   detect them at run time on QNX. Tesseract also selects them at **compile time** when
-  `__ARM_FEATURE_DOTPROD` / `__ARM_FEATURE_MATMUL_INT8` are defined. For a known target, build with
-  `scripts/build.sh --arch aarch64le --cpu-flags "-mcpu=cortex-a76"` (Raspberry Pi 5).
-  A generic aarch64le build stays correct on every ARMv8 CPU.
+  `__ARM_FEATURE_DOTPROD` / `__ARM_FEATURE_MATMUL_INT8` are defined, but the SDP's `gcc_ntoaarch64le`
+  variant passes `-march=armv8-a` itself, which overrides `-mcpu=...` ("switch '-mcpu=cortex-a76'
+  conflicts with '-march=armv8-a'"). The aarch64le build is therefore generic ARMv8 with NEON, correct
+  on every 64-bit Arm CPU QNX supports.
+* **GCC 12 and the SDOT kernel** (patch 0003). Tesseract 5.5.5 builds its SDOT kernel in a function
+  marked `target("+dotprod")`. GCC 10 to 12 refuse to inline the `arm_neon.h` intrinsics into it when
+  the code is built for armv8-a ("inlining failed in call to 'always_inline' 'vdotq_s32': target
+  specific option mismatch"), so the QNX aarch64le build failed. Upstream fixed this a week ago in
+  #4741 (not in a release yet); patch 0003 backports just that guard.
 
 ## 6. Toolchain
 

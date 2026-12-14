@@ -6,7 +6,7 @@ ported to **QNX 8.0**, with a real-time machine-vision demo that shows why you w
 | | |
 |---|---|
 | Upstream projects | [tesseract-ocr/tesseract](https://github.com/tesseract-ocr/tesseract) 5.5.5 (Apache-2.0), [DanBloomberg/leptonica](https://github.com/DanBloomberg/leptonica) 1.87.0 (BSD-2) |
-| Upstream contributions | [`patches/tesseract/`](patches/tesseract/): **0001** Tesseract could not be configured for any cross target (`try_run`); **0002** it hard-coded `-lpthread`, which QNX does not have. Both apply to current upstream master. |
+| Upstream contributions | [`patches/tesseract/`](patches/tesseract/): **0001** Tesseract could not be configured for any cross target (`try_run`); **0002** it hard-coded `-lpthread`, which QNX does not have (both apply to current upstream `main`); **0003** backport of an upstream fix (#4741, after 5.5.5) so GCC 12 builds the aarch64 dot-product kernel. |
 | QNX version | QNX SDP 8.0 (QNX OS 8.0.0) |
 | Targets | x86_64 (QEMU; tests, demo and video) and aarch64le (Raspberry Pi 4/5, build-tested) |
 | Toolchain | QNX `qcc`/`q++` (GCC 12) through CMake, [`cmake/qnx-toolchain.cmake`](cmake/qnx-toolchain.cmake) |
@@ -109,7 +109,7 @@ scripts/setup-ubuntu.sh                # build tools, QEMU/KVM, libvirt bridge (
 source ~/qnx800/qnxsdp-env.sh
 
 scripts/build.sh                       # QNX 8.0 x86_64 -> build/qnx-x86_64/tesseract-qnx-qnx-x86_64.tar.gz
-scripts/build.sh --arch aarch64le --cpu-flags "-mcpu=cortex-a76"   # Raspberry Pi 5
+scripts/build.sh --arch aarch64le        # QNX 8.0 aarch64le (Raspberry Pi 4/5)
 
 scripts/vm.sh create && scripts/vm.sh run   # QNX 8.0 VM (mkqnximage), terminal 1
 scripts/deploy.sh                      # terminal 2: copy the bundle to the VM
@@ -131,7 +131,7 @@ Bundle layout on the target: `bin/` (tesseract, linecheck, ocrfs, ocrbench), `sh
 ```
 versions.env            upstream URLs and pinned tags
 cmake/                  QNX toolchain file; build-time switches injected into Tesseract
-patches/tesseract/      our change to Tesseract (git format-patch, applied with git am)
+patches/tesseract/      our changes to Tesseract (git format-patch, applied with git am)
 scripts/                build.sh, vm.sh, deploy.sh, setup-ubuntu.sh, make-expected.sh
 apps/common/            OCR engine wrapper, real-time helpers, tiny HTTP/SSE server
 apps/linecheck/         the inspection-line demo

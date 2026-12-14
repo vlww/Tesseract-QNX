@@ -30,7 +30,7 @@ usage() {
 Options:
   --target qnx|host     build for QNX 8.0 (default) or for this Linux host
   --arch x86_64|aarch64le
-  --cpu-flags "..."     extra CPU tuning, e.g. "-mcpu=cortex-a76" for a Pi 5
+  --cpu-flags "..."     extra compiler flags for the target CPU (optional)
   --jobs N              parallel jobs (default: $JOBS)
   --only "step ..."     run only some of: $STEPS
 EOF
@@ -92,21 +92,23 @@ fi
 command -v ninja >/dev/null || die "ninja not found (apt install ninja-build)"
 command -v cmake >/dev/null || die "cmake not found"
 
-# fetch <name> <url> <tag>: clone once at the pinned tag, apply our patches.
+# fetch <name> <url> <tag>: clone once at the pinned tag, then apply any of our
+# patches not applied yet (one that reverse-applies cleanly is already in), so
+# updating this repo and re-running picks up new patches without a fresh clone.
 fetch() {
-  local name="$1" url="$2" tag="$3" dir="$SRC/$1"
+  local name="$1" url="$2" tag="$3" dir="$SRC/$1" p
   if [[ ! -d "$dir/.git" ]]; then
     log "fetch $name $tag"
     git -c advice.detachedHead=false clone -q --depth 1 --branch "$tag" "$url" "$dir"
-    shopt -s nullglob
-    local patches=("$ROOT/patches/$name"/*.patch)
-    shopt -u nullglob
-    if (( ${#patches[@]} )); then
-      log "patch $name (${#patches[@]} patch(es))"
-      git -C "$dir" -c user.name=tesseract-qnx -c user.email=build@localhost \
-        am -q "${patches[@]}"
-    fi
   fi
+  shopt -s nullglob
+  for p in "$ROOT/patches/$name"/*.patch; do
+    if ! git -C "$dir" apply --check -R "$p" 2>/dev/null; then
+      log "patch $name: $(basename "$p")"
+      git -C "$dir" -c user.name=tesseract-qnx -c user.email=build@localhost am -q "$p"
+    fi
+  done
+  shopt -u nullglob
 }
 
 # cmake_build <name> <srcdir> [cmake args...]

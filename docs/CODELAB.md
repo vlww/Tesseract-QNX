@@ -105,7 +105,7 @@ still compiles, because those paths are under `#if defined(__linux__)`, but on A
 the slower kernel. The fix is to tell the compiler the CPU:
 
 ```sh
-scripts/build.sh --arch aarch64le --cpu-flags "-mcpu=cortex-a76"   # Raspberry Pi 5
+scripts/build.sh --arch aarch64le        # Raspberry Pi 4/5
 ```
 
 which defines `__ARM_FEATURE_DOTPROD`, and Tesseract then selects the fast kernel at compile time.

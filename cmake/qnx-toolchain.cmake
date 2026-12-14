@@ -66,9 +66,8 @@ set(CMAKE_STRIP  "${QNX_HOST}/usr/bin/${_qnx_tool_prefix}-strip${_exe}"  CACHE F
 set(CMAKE_C_FLAGS_INIT   "-V${_qnx_gcc_variant} -D_QNX_SOURCE")
 set(CMAKE_CXX_FLAGS_INIT "-V${_qnx_gcc_variant} -D_QNX_SOURCE")
 
-# Optional: tune for a specific CPU, e.g. on a Raspberry Pi 5 (Cortex-A76)
-#   -DQNX_CPU_FLAGS="-mcpu=cortex-a76"
-# which also lets Tesseract use the NEON dot-product kernel (see docs/PORTING.md).
+# Optional extra flags for a specific CPU (-DQNX_CPU_FLAGS="..."). Note that the
+# SDP's aarch64le variant passes -march=armv8-a itself, which overrides -mcpu.
 if(QNX_CPU_FLAGS)
   string(APPEND CMAKE_C_FLAGS_INIT   " ${QNX_CPU_FLAGS}")
   string(APPEND CMAKE_CXX_FLAGS_INIT " ${QNX_CPU_FLAGS}")
