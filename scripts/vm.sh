@@ -50,7 +50,6 @@ case "${1:-}" in
     # Bundle from scripts/build.sh --target qnx; file list in mkqnx6fs buildfile syntax.
     B="${BUNDLE:-$ROOT/build/qnx-x86_64/bundle}"
     [ -x "$B/bin/linecheck" ] || { echo "no QNX bundle in $B: run scripts/build.sh --target qnx" >&2; exit 1; }
-    cp "$ROOT/tests/qnx-evidence.sh" "$B/tests/"
     mkdir -p local/snippets
     (cd "$B" && find . -type f | sed 's#^\./##' | sort) | while read -r f; do
       case "$f" in bin/*|*.sh) p=755 ;; *) p=644 ;; esac

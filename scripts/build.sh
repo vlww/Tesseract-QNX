@@ -187,7 +187,7 @@ step_bundle() {
   cp "$ROOT"/build/tessdata/*.traineddata "$BUNDLE/share/tessdata/"
   cp -r "$ROOT/demo/web" "$ROOT/demo/labels" "$BUNDLE/demo/"
   cp -r "$ROOT/tests/images" "$ROOT/tests/expected" "$BUNDLE/tests/" 2>/dev/null || true
-  cp "$ROOT/tests/run-tests.sh" "$BUNDLE/tests/"
+  cp "$ROOT/tests/run-tests.sh" "$ROOT/tests/qnx-evidence.sh" "$BUNDLE/tests/"
   if [[ "$TARGET" == qnx ]]; then
     local strip="${QNX_HOST}/usr/bin/nto${ARCH%le}-strip"
     [[ "$ARCH" == x86_64 ]] && strip="${QNX_HOST}/usr/bin/ntox86_64-strip"
