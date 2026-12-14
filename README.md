@@ -19,7 +19,7 @@ not in the QNX Software Center.
 ## What's in the box
 
 **1. The port.** One script builds Tesseract, Leptonica, libpng and zlib for QNX from their release
-tags, applies our patch, and produces a self-contained bundle: static binaries plus the English model.
+tags, applies our patches, and produces a self-contained bundle: static binaries plus the English model.
 Upstream history is not copied here; [`versions.env`](versions.env) pins each project by URL and tag.
 
 **2. `linecheck`: OCR print inspection on a packaging line.** Pharmaceutical cartons pass a camera.

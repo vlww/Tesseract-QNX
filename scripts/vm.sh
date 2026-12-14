@@ -27,14 +27,15 @@ vm_ip() { mkqnximage --getip 2>/dev/null | tail -1 | tr -d '[:space:]'; }
 # Without KVM, mkqnximage's QEMU runner passes "--cpu max", which under pure
 # emulation (TCG) exposes every extension QEMU can emulate. Pin a plain model so
 # runs are reproducible: mkqnximage appends local/snippets/qemu_options.custom to
-# the QEMU command line and QEMU uses the last -cpu it is given. Nehalem has
-# SSE4.2, so Tesseract uses its SSE4.1 kernel. Override with QNX_QEMU_CPU.
+# the QEMU command line and QEMU uses the last -cpu it is given. Haswell (AVX2,
+# FMA) boots QNX 8.0 under TCG; older models such as Nehalem hang the kernel
+# at "Booting from ROM". Override with QNX_QEMU_CPU.
 # Note: on the cloud VM we used (no nested KVM) the image's sshd faults at boot
 # whatever the CPU model, which is why `bake` exists: it needs no ssh at all.
 no_kvm_cpu() {
   [ -w /dev/kvm ] && return 1
   mkdir -p local/snippets
-  echo "-cpu ${QNX_QEMU_CPU:-Nehalem}" > local/snippets/qemu_options.custom
+  echo "-cpu ${QNX_QEMU_CPU:-Haswell}" > local/snippets/qemu_options.custom
   echo "note: no KVM, QEMU will emulate the CPU ($(cat local/snippets/qemu_options.custom)); expect it to be slower"
 }
 

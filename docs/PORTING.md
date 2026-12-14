@@ -137,14 +137,19 @@ decoding, same layout analysis, same model loading and the same LSTM arithmetic.
 ## 11. Running QNX 8.0 under QEMU without KVM
 
 Cloud VMs without nested virtualization (for example Azure for Students sizes) have no `/dev/kvm`, so
-QEMU emulates the CPU (TCG). Three things we hit, all handled by [`scripts/vm.sh`](../scripts/vm.sh):
+QEMU emulates the CPU (TCG). What we hit, and how [`scripts/vm.sh`](../scripts/vm.sh) handles it:
 
-* **`sshd` crashed at boot with `Memory fault`.** Without KVM, mkqnximage's QEMU runner selects
-  `--cpu max`, a model that advertises every extension TCG knows about, and the guest's crypto code
-  trips on one of them. `vm.sh` writes `-cpu Nehalem` (SSE4.2) to `local/snippets/qemu_options.custom`,
-  mkqnximage's supported hook for extra QEMU options, so the SDP itself is not modified. QEMU uses the
-  last `-cpu` it is given. `QNX_QEMU_CPU` overrides the model.
-* `--sshd-pregen=yes` generates the guest's SSH host keys at image build time instead of first boot.
+* **CPU model.** Without KVM, mkqnximage's QEMU runner selects `--cpu max`. `vm.sh` pins a fixed model by
+  writing `-cpu Haswell` to `local/snippets/qemu_options.custom`, mkqnximage's supported hook for extra
+  QEMU options (QEMU uses the last `-cpu` it is given), so the SDP itself is not modified. Older models
+  such as Nehalem hang the QNX 8.0 kernel right after "Booting from ROM". `QNX_QEMU_CPU` overrides it.
+* **`sshd` faulted at boot (`Memory fault`)** on that cloud VM with every CPU model we tried (max,
+  Haswell, Skylake-Client, EPYC, Icelake-Server), so we stopped depending on ssh: `vm.sh bake` writes the
+  bundle into the image's `/data` partition (`local/snippets/data_files.custom`, one buildfile line per
+  file, with permissions) and runs [`tests/qnx-evidence.sh`](../tests/qnx-evidence.sh) from
+  `local/snippets/post_start.custom`. Everything the tests print goes to the serial console, which
+  mkqnximage logs on the host. Networking is unaffected, so the dashboard is still served over the bridge.
+  On a host with KVM, `vm.sh ssh` and `deploy.sh` work as usual.
 * `mkqnximage --getip` needs the host's `arp` command (`net-tools` on Ubuntu).
 
 Emulated timing is not QNX timing: latency numbers measured this way show the *shape* of the behavior
