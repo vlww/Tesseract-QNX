@@ -1,0 +1,131 @@
+# Tesseract OCR for QNX 8.0
+
+**[Tesseract](https://github.com/tesseract-ocr/tesseract)**, the most widely used open-source OCR engine,
+ported to **QNX 8.0**, with a real-time machine-vision demo that shows why you would want OCR on an RTOS.
+
+| | |
+|---|---|
+| Upstream projects | [tesseract-ocr/tesseract](https://github.com/tesseract-ocr/tesseract) 5.5.5 (Apache-2.0), [DanBloomberg/leptonica](https://github.com/DanBloomberg/leptonica) 1.87.0 (BSD-2) |
+| Upstream contribution | [`patches/tesseract/0001`](patches/tesseract/0001-cmake-do-not-try_run-the-Leptonica-TIFF-test-when-cr.patch): Tesseract could not be cross-compiled at all; sent upstream (PR link below) |
+| QNX version | QNX SDP 8.0 (QNX OS 8.0.0) |
+| Targets | x86_64 (QEMU/KVM, used for the demo video) and aarch64le (Raspberry Pi 4/5, build-tested) |
+| Toolchain | QNX `qcc`/`q++` (GCC 12) through CMake, [`cmake/qnx-toolchain.cmake`](cmake/qnx-toolchain.cmake) |
+| Hackathon category | Open-Source Contribution & Ports |
+
+Before this port, Tesseract and Leptonica did not exist for QNX: they are not on the
+[QNX open-source dashboard](https://oss.qnx.com/), not in [qnx-ports](https://github.com/qnx-ports), and
+not in the QNX Software Center.
+
+## What's in the box
+
+**1. The port.** One script builds Tesseract, Leptonica, libpng and zlib for QNX from their release
+tags, applies our patch, and produces a self-contained bundle: static binaries plus the English model.
+Upstream history is not copied here; [`versions.env`](versions.env) pins each project by URL and tag.
+
+**2. `linecheck`: OCR print inspection on a packaging line.** Pharmaceutical cartons pass a camera.
+Tesseract reads the **lot code, expiry date and serial number** on every label, and a 1 kHz control
+loop drives a **reject gate** that must act on each carton at the exact moment it arrives, whether or
+not OCR has finished. A carton with no verdict in time is rejected (fail safe). The dashboard is served
+by the QNX target itself:
+
+* the camera view with Tesseract's word boxes and confidences, and the verdict for each field
+* the conveyor, with cartons that pass or are kicked into the reject bin
+* the gate loop's wake-up lateness, live, with a histogram
+* buttons that load every CPU **below** the gate (the gate is unaffected, OCR slows and cartons fail
+  safe) or inject a **priority bug** that puts the load **above** the gate for 3 s (the gate stalls and
+  cartons are mishandled)
+
+This is real print-verification work: regulations such as the EU Falsified Medicines Directive and
+the US DSCSA require every pack to carry a lot, expiry and serial number that must be verified.
+
+**3. `ocrfs`: OCR as a QNX resource manager.** `ocrfs` adopts `/dev/ocr` and `/dev/ocr.json` in the
+QNX pathname space. Any process, in any language, even a shell script, gets OCR through plain
+`open`/`write`/`read`, with no library linked in:
+
+```sh
+# bin/ocrfs -v &
+# cp demo/labels/carton_01.png /dev/ocr && cat /dev/ocr
+LOT K7Q2291
+EXP 2027-08
+SN 335431-3
+```
+
+Each `open()` gets its own OCB, so concurrent clients never see each other's results. Because every
+request is a QNX message, `ocrfs` serves each client **at that client's priority** (message-passing
+priority inheritance): an urgent client's OCR is never queued behind a background job's priority.
+
+**4. Evidence that the port is right.** [`tests/run-tests.sh`](tests/run-tests.sh) runs on the target
+and compares, byte for byte, what QNX recognizes against the Linux x86_64 build of the same sources
+on 27 images.
+
+## Results on QNX 8.0
+
+> **TODO: filled from the QNX run (`evidence/`)**: test summary, OCR timings, gate-loop lateness
+> with and without load.
+
+## QNX-specific code, for reviewers
+
+| What | Where |
+|---|---|
+| CMake toolchain for QNX 8.0 (qcc variants, SDP sysroot, x86_64/aarch64le) | [`cmake/qnx-toolchain.cmake`](cmake/qnx-toolchain.cmake) |
+| Cross-compilation fix for Tesseract's configure (sent upstream) | [`patches/tesseract/`](patches/tesseract/) |
+| Resource manager: `resmgr_attach`, extended OCB/attr, `io_read`/`io_write`/`close_ocb` | [`apps/ocrfs/ocrfs.c`](apps/ocrfs/ocrfs.c) |
+| Periodic timer delivering a **pulse** (`timer_create` + `SIGEV_PULSE_INIT` + `MsgReceivePulse`) | [`apps/common/rt.cpp`](apps/common/rt.cpp) |
+| Priority design: gate 60 > camera 50 > web 40 > load 30 > OCR 10, `SCHED_FIFO`/`SCHED_RR` | [`apps/linecheck/linecheck.cpp`](apps/linecheck/linecheck.cpp) |
+| `libsocket` for the io-sock network stack | [`apps/CMakeLists.txt`](apps/CMakeLists.txt) |
+| What had to change and why | [`docs/PORTING.md`](docs/PORTING.md) |
+
+## Build and run
+
+You need an **x86_64 Linux host** (Ubuntu 22.04/24.04) with QNX SDP 8.0 installed through the QNX
+Software Center (free [QNX Everywhere](https://www.qnx.com/getqnx) license). macOS and ARM hosts are
+not supported by the SDP. For full-speed QEMU, use a host with KVM (on a cloud VM, pick a size with
+nested virtualization).
+
+```sh
+git clone https://github.com/<you>/tesseract-qnx && cd tesseract-qnx
+scripts/setup-ubuntu.sh                # build tools, QEMU/KVM, libvirt bridge (once)
+source ~/qnx800/qnxsdp-env.sh
+
+scripts/build.sh                       # QNX 8.0 x86_64 -> build/qnx-x86_64/tesseract-qnx-qnx-x86_64.tar.gz
+scripts/build.sh --arch aarch64le --cpu-flags "-mcpu=cortex-a76"   # Raspberry Pi 5
+
+scripts/vm.sh create && scripts/vm.sh run   # QNX 8.0 VM (mkqnximage), terminal 1
+scripts/deploy.sh                      # terminal 2: copy the bundle to the VM
+
+ssh root@$(scripts/vm.sh ip)
+cd tesseract-qnx
+tests/run-tests.sh                     # port checks
+bin/linecheck                          # then open http://<vm-ip>:8080/
+```
+
+`scripts/build.sh --target host` builds the same sources for Linux. That build is the baseline the
+tests compare against (`scripts/make-expected.sh`).
+
+Bundle layout on the target: `bin/` (tesseract, linecheck, ocrfs, ocrbench), `share/tessdata/`
+(English LSTM model from `tessdata_fast`), `demo/`, `tests/`.
+
+## Repository layout
+
+```
+versions.env            upstream URLs and pinned tags
+cmake/                  QNX toolchain file; build-time switches injected into Tesseract
+patches/tesseract/      our change to Tesseract (git format-patch, applied with git am)
+scripts/                build.sh, vm.sh, deploy.sh, setup-ubuntu.sh, make-expected.sh
+apps/common/            OCR engine wrapper, real-time helpers, tiny HTTP/SSE server
+apps/linecheck/         the inspection-line demo
+apps/ocrfs/             the /dev/ocr resource manager
+apps/ocrbench/          batch OCR + timing, used by the tests
+demo/                   dashboard (web/), carton labels + ground truth (labels/), label generator
+tests/                  test images, expected Linux output, run-tests.sh
+docs/                   PORTING.md, CODELAB.md, DEMO.md
+evidence/               logs captured on QNX
+```
+
+## License
+
+The code in this repository is under the Apache License 2.0 ([LICENSE](LICENSE)). Tesseract
+(Apache-2.0), Leptonica (BSD-2-Clause), libpng (libpng license) and zlib (zlib license) are fetched
+from upstream at build time under their own licenses. The `eng.traineddata` model comes from
+[tesseract-ocr/tessdata_fast](https://github.com/tesseract-ocr/tessdata_fast) (Apache-2.0). The carton
+labels and test images are generated by scripts in this repository and contain no third-party content.

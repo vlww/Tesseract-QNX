@@ -1,0 +1,115 @@
+# Porting notes: Tesseract and Leptonica on QNX 8.0
+
+What it took to build Tesseract 5.5.5 and Leptonica 1.87.0 for QNX OS 8.0, what we changed, and why.
+Everything here is reproducible with `scripts/build.sh`. The configure and build logs of each component
+land in `build/qnx-<arch>/logs/`.
+
+## 1. Tesseract could not be configured for any cross target (fixed, sent upstream)
+
+Tesseract 5.5.5 checks whether Leptonica was built with TIFF support by compiling a small program and
+**running** it (`try_run()` in `cmake/CheckFunctions.cmake`, CMake ≥ 3.25). When cross-compiling, CMake
+cannot run a target binary. It stops with:
+
+```
+CMake Error: try_run() invoked in cross-compiling mode, please set the following cache variables appropriately:
+   LEPT_TIFF_RESULT (advanced)
+-- Configuring incomplete, errors occurred!
+```
+
+This breaks every cross build: QNX, but also Yocto, Buildroot and Android NDK CMake builds. The
+current upstream master is affected too. We reproduced it without QNX by building for the host
+with a toolchain file that sets `CMAKE_SYSTEM_NAME`, which makes `CMAKE_CROSSCOMPILING` true.
+
+**Fix** ([`patches/tesseract/0001-…patch`](../patches/tesseract/)): when cross-compiling without
+`CMAKE_CROSSCOMPILING_EMULATOR`, skip the run-time test. TIFF support then follows `DISABLE_TIFF`
+and `find_package(TIFF)`, as it already did with CMake < 3.25. The "Leptonica was built with TIFF
+support" message is only printed when the test actually ran. Native builds are unchanged: we checked
+that the native configure output is identical before and after the patch.
+
+## 2. Image I/O without temporary files
+
+Leptonica reads images from memory (`pixReadMem`). For most formats it wraps the buffer in a `FILE *`
+with `fmemopen()`. If configure does not find `fmemopen` (see `HAVE_FMEMOPEN` in
+`logs/leptonica.configure.log`), Leptonica falls back to writing a **temporary file** for every image.
+That is bad on an embedded target: flash wear, latency and a dependency on a writable `/tmp`.
+
+PNG is the exception. Leptonica decodes PNG straight from memory through libpng read callbacks
+(`memio_png_read_data` in `pngio.c`). So the port builds Leptonica with **PNG + zlib only**, and every
+app feeds Tesseract PNG from memory. Nothing touches the filesystem per frame, whatever the C library
+provides.
+
+## 3. No libtiff, so no debug fonts
+
+Every `TessBaseAPI` constructs a `DebugPixa`, which builds Leptonica bitmap fonts to annotate debug
+images. Leptonica stores those fonts **TIFF-encoded**, so without libtiff every start printed:
+
+```
+Error in pixReadMemTiff: function not present
+Error in bmfCreate: font pixa not made
+```
+
+Tesseract has a switch for this, `TESSERACT_DISABLE_DEBUG_FONTS`, but no CMake option for it. We inject
+it with `CMAKE_PROJECT_INCLUDE` ([`cmake/tesseract-extra.cmake`](../cmake/tesseract-extra.cmake)) rather
+than overriding `CMAKE_CXX_FLAGS`, which would discard the toolchain's flags.
+
+## 4. SIMD dispatch on QNX
+
+Tesseract picks its dot-product kernel (the LSTM's hot loop) at run time:
+
+* **x86_64:** detected with `cpuid`, so it works unchanged on QNX. In QEMU, pass the host CPU through
+  (`-cpu host` with KVM) so the guest sees AVX2/FMA.
+* **aarch64:** NEON is always present. The faster **dot-product** (`asimddp`) and **int8 matrix**
+  (`i8mm`) kernels are detected with `getauxval(AT_HWCAP)` on Linux and `elf_aux_info()` on FreeBSD.
+  QNX has neither. QNX's system page does describe CPU features, but its `cpuinfo` flags for AArch64
+  cover NEON (`AARCH64_CPU_FLAG_SIMD`) and SVE, not dot-product or i8mm. So there is no reliable way to
+  detect them at run time on QNX. Tesseract also selects them at **compile time** when
+  `__ARM_FEATURE_DOTPROD` / `__ARM_FEATURE_MATMUL_INT8` are defined. For a known target, build with
+  `scripts/build.sh --arch aarch64le --cpu-flags "-mcpu=cortex-a76"` (Raspberry Pi 5).
+  A generic aarch64le build stays correct on every ARMv8 CPU.
+
+## 5. Toolchain
+
+[`cmake/qnx-toolchain.cmake`](../cmake/qnx-toolchain.cmake) follows the conventions of the official
+QNX ports (`qnx-ports/build-files`):
+
+* `qcc`/`q++` with the GCC variant chosen through `CMAKE_<LANG>_COMPILER_TARGET`
+  (`gcc_ntox86_64`, `gcc_ntoaarch64le`), which CMake passes as `-V…`, including during compiler detection;
+* `-D_QNX_SOURCE`, which exposes the full QNX/POSIX API in the SDP headers;
+* the per-architecture tools `nto<arch>-ar/-ranlib/-strip`;
+* `CMAKE_SYSTEM_PROCESSOR` set to the QNX names (`x86_64`, `aarch64le`). Tesseract's CMake matches
+  `aarch64.*` and `x86_64` to pick its SIMD sources, so both work as-is;
+* finding packages in the SDP target tree (`$QNX_TARGET`, `$QNX_TARGET/<arch>`) and in our staging prefix.
+
+## 6. Self-contained static binaries
+
+Everything is linked statically (`BUILD_SHARED_LIBS=OFF`, PIC objects), and libpng and zlib are built
+from source into the staging prefix. The port therefore does not depend on which optional packages are
+installed in your SDP, and the bundle runs on a stock QNX image with no `LD_LIBRARY_PATH`. zlib always
+installs a shared library as well, so the build deletes it to keep anything from linking it by accident.
+
+## 7. Threads and scheduling
+
+* OpenMP stays off (`OPENMP_BUILD=OFF`, also Tesseract's default). An OpenMP pool would create threads
+  that the application does not place in its priority design. The apps parallelize by running one
+  `TessBaseAPI` per thread instead, each at a priority the application chooses.
+* Sockets on QNX 8.0 come from `libsocket` (io-sock stack), linked only on QNX.
+
+## 8. QNX-native pieces of the apps
+
+* **Periodic timer → pulse.** The gate loop in `linecheck` is woken by a POSIX timer whose event is a
+  QNX pulse (`SIGEV_PULSE_INIT`), received with `MsgReceivePulse()` on a private channel. The pulse
+  carries a priority, so the thread runs at the gate's priority the moment the timer fires
+  ([`apps/common/rt.cpp`](../apps/common/rt.cpp)).
+* **Resource manager.** `ocrfs` uses the resmgr/iofunc framework with an extended OCB (one image and
+  result per `open()`) and an extended attribute (one per path: text or JSON)
+  ([`apps/ocrfs/ocrfs.c`](../apps/ocrfs/ocrfs.c)). Clients need no library and no IPC code; a pipe from
+  the shell works.
+* **Priorities.** gate 60 (`SCHED_FIFO`) > camera 50 > web 40 > CPU load 30 > OCR 10 (`SCHED_RR`). QNX
+  always runs the highest-priority ready thread, so OCR, however heavy, never delays the gate.
+
+## 9. Verification
+
+`tests/run-tests.sh` runs on the target and compares, **byte for byte**, the text QNX recognizes
+against the Linux x86_64 build of the same sources (`tests/expected/`, made by
+`scripts/make-expected.sh`), on 3 documents and 24 carton labels. Identical text means the port did not
+change behavior: same parsing, same model loading, same SIMD math.
