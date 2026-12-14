@@ -275,7 +275,7 @@ def hero():
         f.to_pil()
         f.text(40, 64, "Codelab", 20, "caution", 700, 100)
         f.text(40, 118, "Port a CMake library to QNX 8.0", 50, "ground", 800, 125)
-        f.text(42, 156, "The Tesseract OCR way, in 8 steps and about 90 minutes", 22, "rule", 400, 100)
+        f.text(42, 156, "The Tesseract OCR way, in 8 steps and about 100 minutes", 22, "rule", 400, 100)
         shown = int(ease(t / 0.8) * len(log) * 1.0 + 0.5)
         f.text(64, 236, "$ scripts/build.sh", 16, "label", mono=True)
         for k, (line, col) in enumerate(log[:shown]):

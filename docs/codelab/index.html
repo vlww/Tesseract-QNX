@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Codelab: port a CMake library to QNX 8.0</title>
+<meta name="description" content="Port Tesseract OCR to QNX 8.0 step by step: a CMake toolchain file, cross-compile fixes, proving the port against Linux, a resource manager and a real-time demo.">
+<meta property="og:title" content="Codelab: port a CMake library to QNX 8.0">
+<meta property="og:description" content="Tesseract OCR on QNX 8.0, in 8 steps and about 90 minutes.">
+<meta property="og:image" content="https://raw.githubusercontent.com/vlww/Tesseract-QNX/main/docs/media/hero.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%232e3431'/%3E%3Crect width='4' height='16' fill='%23d99c17'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ground: #d3d6d0; --panel: #e2e4df; --paper: #eceee9; --ink: #1e2321; --ink2: #555c57;
+    --rule: #aab0a8; --belt: #2e3431; --deep: #232826; --caution: #d99c17; --alarm: #c42d24;
+    --font: "Archivo", "Helvetica Neue", Arial, sans-serif;
+    --mono: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--ground); color: var(--ink); }
+  body { font: 400 16px/1.6 var(--font); }
+  a { color: var(--ink); text-decoration-color: var(--caution); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+
+  .top { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 24px; height: 60px; padding: 0 24px 0 28px; background: var(--belt); color: var(--ground); border-left: 8px solid var(--caution); }
+  .top .name { font-weight: 800; font-stretch: 125%; font-size: 18px; white-space: nowrap; }
+  .top .sub { color: var(--rule); font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .top .left { margin-left: auto; font-size: 14px; color: var(--rule); white-space: nowrap; }
+  .top .left b { color: var(--caution); font-weight: 700; }
+  .top a { color: var(--ground); font-size: 14px; }
+  .bar { position: sticky; top: 60px; z-index: 5; height: 4px; background: var(--deep); }
+  .bar div { height: 100%; width: 0; background: var(--caution); transition: width .3s; }
+
+  .wrap { display: grid; grid-template-columns: 280px minmax(0, 1fr); min-height: calc(100vh - 64px); }
+  nav { position: sticky; top: 64px; align-self: start; height: calc(100vh - 64px); overflow: auto; padding: 20px 0; background: var(--panel); border-right: 1px solid var(--rule); }
+  nav ol { list-style: none; margin: 0; padding: 0; }
+  nav li a { display: grid; grid-template-columns: 30px 1fr auto; gap: 8px; align-items: baseline; padding: 9px 20px 9px 16px; text-decoration: none; color: var(--ink2); border-left: 4px solid transparent; }
+  nav li a .n { font-weight: 800; font-stretch: 62%; font-size: 20px; text-align: right; color: var(--rule); }
+  nav li a .m { font-size: 13px; color: var(--rule); }
+  nav li a:hover { background: var(--ground); }
+  nav li.seen a .n { color: var(--ink2); }
+  nav li.on a { color: var(--ink); background: var(--paper); border-left-color: var(--caution); font-weight: 600; }
+  nav li.on a .n { color: var(--caution); }
+
+  main { padding: 32px 48px 80px; }
+  article { max-width: 860px; margin: 0 auto; }
+  .banner { display: block; width: 100%; height: auto; margin: 0 0 28px; }
+  article h2.t { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  article h2, article h3 { font-weight: 700; line-height: 1.25; }
+  article h2 { font-size: 24px; margin: 36px 0 12px; }
+  article h3 { font-size: 19px; margin: 28px 0 8px; }
+  article p, article li { max-width: 72ch; }
+  article img { max-width: 100%; height: auto; }
+  article code { font: 500 .88em var(--mono); background: var(--panel); padding: 1px 5px; }
+  article pre { position: relative; margin: 18px 0; padding: 18px 84px 18px 20px; background: var(--belt); color: var(--ground); overflow-x: auto; border-left: 4px solid var(--caution); }
+  article pre code { background: none; padding: 0; color: inherit; font: 400 14px/1.6 var(--mono); }
+  article pre .copy { position: absolute; top: 8px; right: 8px; font: 600 12px var(--font); color: var(--ground); background: var(--deep); border: 1px solid var(--ink2); padding: 4px 10px; cursor: pointer; }
+  article pre .copy:hover { border-color: var(--caution); }
+  article blockquote { margin: 20px 0; padding: 12px 18px; background: var(--paper); border-left: 4px solid var(--caution); }
+  article blockquote p { margin: 6px 0; }
+  article table { border-collapse: collapse; margin: 16px 0; font-size: 15px; }
+  article th, article td { text-align: left; padding: 8px 14px 8px 0; border-bottom: 1px solid var(--rule); vertical-align: top; }
+  article hr { border: 0; border-top: 1px solid var(--rule); margin: 32px 0; }
+
+  .steps { display: flex; justify-content: space-between; gap: 12px; max-width: 860px; margin: 44px auto 0; padding-top: 20px; border-top: 2px solid var(--ink); }
+  .steps button { font: 600 15px var(--font); padding: 12px 22px; cursor: pointer; border: 2px solid var(--ink); background: transparent; color: var(--ink); }
+  .steps button.next { background: var(--ink); color: var(--paper); margin-left: auto; }
+  .steps button:hover { border-color: var(--caution); }
+  .steps button[hidden] { display: none; }
+  button:focus-visible, a:focus-visible { outline: 3px solid var(--caution); outline-offset: 2px; }
+  .keys { max-width: 860px; margin: 14px auto 0; font-size: 13px; color: var(--ink2); text-align: right; }
+
+  .menu { display: none; }
+  @media (max-width: 900px) {
+    .wrap { grid-template-columns: 1fr; }
+    nav { position: static; height: auto; display: none; border-right: 0; border-bottom: 1px solid var(--rule); }
+    nav.open { display: block; }
+    .menu { display: inline-block; background: none; border: 1px solid var(--rule); color: var(--ground); font: 600 13px var(--font); padding: 6px 10px; }
+    .top .sub, .keys { display: none; }
+    main { padding: 20px 18px 60px; }
+  }
+  @media (prefers-reduced-motion: reduce) { .bar div { transition: none; } }
+</style>
+</head>
+<body>
+<header class="top">
+  <button class="menu" id="menu" aria-expanded="false" aria-controls="nav">Steps</button>
+  <span class="name">Tesseract-QNX</span>
+  <span class="sub">Port a CMake library to QNX 8.0</span>
+  <span class="left" id="left"></span>
+  <a href="https://github.com/vlww/Tesseract-QNX" target="_blank" rel="noopener">Source</a>
+</header>
+<div class="bar" aria-hidden="true"><div id="bar"></div></div>
+<div class="wrap">
+  <nav id="nav" aria-label="Codelab steps"><ol id="list"></ol></nav>
+  <main>
+    <article id="page" aria-live="polite"></article>
+    <div class="steps">
+      <button id="back">Back</button>
+      <button id="next" class="next">Next</button>
+    </div>
+    <div class="keys">Arrow keys move between steps</div>
+  </main>
+</div>
+<script>
+"use strict";
+const STEPS = [{"id": "overview", "num": "", "title": "Overview", "min": 0, "banner": "../media/codelab/hero.gif", "html": "<p><strong>What you'll build:<\/strong> Tesseract OCR running on QNX OS 8.0 in QEMU, cross-compiled from a Linux host,\nwith its output checked byte for byte against a Linux build, and then used from a QNX resource manager.\n<strong>Time:<\/strong> about 100 minutes, mostly compile time. <strong>Level:<\/strong> comfortable with a Linux shell and CMake;\nno QNX experience needed.<\/p>\n<p>You'll learn the general recipe for bringing a CMake project to QNX: a toolchain file, dependencies\nin a staging prefix, configure checks that break under cross-compilation, run-time feature detection,\nand proving the port is right.<\/p>\n<p><img alt=\"What you'll build: build on a Linux host, bake the bundle into a QNX 8.0 image in QEMU, compare against the Linux build, and watch the dashboard in your browser\" src=\"../media/codelab/overview.png\" /><\/p>"}, {"id": "step-0", "num": "0", "title": "What you need", "min": 10, "banner": "../media/codelab/step-0.gif", "html": "<ul>\n<li>An <strong>x86_64 Linux<\/strong> machine, Ubuntu 22.04 or 24.04. QNX SDP does not run on macOS or ARM hosts; a\n  cloud VM works. For full-speed QEMU, make sure <code>/dev/kvm<\/code> exists (on Azure, pick a size with\n  nested virtualization such as <code>D4s_v5<\/code>). Without KVM everything still works, only slower: this\n  project was built and tested on an Azure VM with no KVM, using the steps in section 5.<\/li>\n<li>A free <strong>QNX Everywhere<\/strong> license: request it at <a target=\"_blank\" rel=\"noopener\" href=\"https://www.qnx.com/getqnx\">https://www.qnx.com/getqnx<\/a>, then accept and deploy\n  it to yourself in the myQNX License Manager.<\/li>\n<li><strong>QNX Software Center<\/strong> → install <strong>QNX SDP 8.0<\/strong>.<\/li>\n<\/ul>\n<pre><code class=\"language-sh\">git clone https://github.com/vlww/Tesseract-QNX &amp;&amp; cd Tesseract-QNX\nscripts/setup-ubuntu.sh            # cmake, ninja, QEMU/KVM, libvirt bridge\nsource ~/qnx800/qnxsdp-env.sh      # puts qcc, mkqnximage on PATH; sets QNX_HOST/QNX_TARGET\nqcc -V                             # lists gcc_ntox86_64, gcc_ntoaarch64le, ...\n<\/code><\/pre>"}, {"id": "step-1", "num": "1", "title": "A toolchain file", "min": 5, "banner": "../media/codelab/step-1.gif", "html": "<p>Open <a target=\"_blank\" rel=\"noopener\" href=\"https://github.com/vlww/Tesseract-QNX/blob/main/cmake/qnx-toolchain.cmake\"><code>cmake/qnx-toolchain.cmake<\/code><\/a>. The essentials:<\/p>\n<pre><code class=\"language-cmake\">set(CMAKE_SYSTEM_NAME QNX)\nset(CMAKE_SYSTEM_PROCESSOR x86_64)                  # or aarch64le\nset(CMAKE_C_COMPILER   $ENV{QNX_HOST}/usr/bin/qcc)\nset(CMAKE_CXX_COMPILER $ENV{QNX_HOST}/usr/bin/q++)\nset(CMAKE_C_COMPILER_TARGET   gcc_ntox86_64)        # CMake turns this into -Vgcc_ntox86_64\nset(CMAKE_CXX_COMPILER_TARGET gcc_ntox86_64)\nset(CMAKE_C_FLAGS_INIT   &quot;-Vgcc_ntox86_64 -D_QNX_SOURCE&quot;)   # -D: full QNX/POSIX API\nset(CMAKE_CXX_FLAGS_INIT &quot;-Vgcc_ntox86_64 -D_QNX_SOURCE&quot;)\nlist(APPEND CMAKE_FIND_ROOT_PATH $ENV{QNX_TARGET} $ENV{QNX_TARGET}/x86_64)\nlist(APPEND CMAKE_TRY_COMPILE_PLATFORM_VARIABLES QNX_ARCH)\n<\/code><\/pre>\n<blockquote>\n<p><strong>Why <code>CMAKE_&lt;LANG&gt;_COMPILER_TARGET<\/code>?<\/strong> <code>qcc<\/code> is a driver for several GCC variants. CMake knows\nthat and passes <code>-V&lt;target&gt;<\/code> when it compiles, including when it identifies the compiler.<\/p>\n<p><strong>Why <code>-V<\/code> in the flags too, and <code>CMAKE_TRY_COMPILE_PLATFORM_VARIABLES<\/code>?<\/strong> Two traps we fell into\nwhen we first built for aarch64le: libpng runs the compiler itself with only the flags (to generate\n<code>pnglibconf.h<\/code>), and CMake's compiler checks re-read the toolchain file in a fresh project that\ndoesn't see <code>-DQNX_ARCH<\/code>. Either way qcc fell back to its default variant, <strong>x86_64<\/strong>, and the\naarch64 build failed with x86 errors. A build for the default architecture never shows this.<\/p>\n<\/blockquote>\n<p>Keep <code>CMAKE_SYSTEM_PROCESSOR<\/code> at the QNX names. Many projects (Tesseract included) match <code>x86_64<\/code> or\n<code>aarch64*<\/code> to choose SIMD code.<\/p>"}, {"id": "step-2", "num": "2", "title": "Dependencies", "min": 10, "banner": "../media/codelab/step-2.gif", "html": "<p>Tesseract needs Leptonica, and Leptonica needs an image codec. Rather than depending on optional SDP\npackages, build them from release tags into one prefix, statically:<\/p>\n<pre><code class=\"language-sh\">scripts/build.sh --only deps        # zlib + libpng  -&gt; build/qnx-x86_64/stage\nscripts/build.sh --only leptonica   # PNG only: -DENABLE_PNG=ON, JPEG/TIFF/GIF/WebP/OpenJPEG OFF\n<\/code><\/pre>\n<p><code>build.sh<\/code> passes <code>-DCMAKE_PREFIX_PATH=&lt;stage&gt;<\/code> and adds the stage to <code>CMAKE_FIND_ROOT_PATH<\/code>, so\neach project finds the previous one's CMake config.<\/p>\n<blockquote>\n<p><strong>Checkpoint:<\/strong> <code>file build/qnx-x86_64/stage/lib/libleptonica.a<\/code> lists x86-64 objects, and\n<code>logs/leptonica.configure.log<\/code> shows the checks CMake ran <em>for QNX<\/em>. Look for <code>HAVE_FMEMOPEN<\/code>.<\/p>\n<\/blockquote>"}, {"id": "step-3", "num": "3", "title": "When configure breaks", "min": 15, "banner": "../media/codelab/step-3.gif", "html": "<pre><code class=\"language-sh\">scripts/build.sh --only tesseract\n<\/code><\/pre>\n<p>Without our patch, this fails:<\/p>\n<pre><code>CMake Error: try_run() invoked in cross-compiling mode, please set the following cache variables appropriately:\n   LEPT_TIFF_RESULT (advanced)\n<\/code><\/pre>\n<p><code>try_run()<\/code> compiles a test program <strong>and runs it<\/strong>. A QNX binary can't run on your Linux host. You\nhave three options:<\/p>\n<ol>\n<li>pre-set the result (<code>-DLEPT_TIFF_RESULT=1<\/code>): quick, but every user must know about it;<\/li>\n<li>give CMake an emulator (<code>CMAKE_CROSSCOMPILING_EMULATOR<\/code>); there's none for QNX binaries on Linux;<\/li>\n<li><strong>fix the project<\/strong>: skip run-time tests when cross-compiling. This is what we did, and it's open upstream as <a target=\"_blank\" rel=\"noopener\" href=\"https://github.com/tesseract-ocr/tesseract/pull/4802\">tesseract-ocr/tesseract#4802<\/a>.<\/li>\n<\/ol>\n<p>Read the fix in <a target=\"_blank\" rel=\"noopener\" href=\"https://github.com/vlww/Tesseract-QNX/tree/main/patches/tesseract\"><code>patches/tesseract/<\/code><\/a>. <code>build.sh<\/code> applies every patch in that\nfolder with <code>git am<\/code> right after cloning.<\/p>\n<blockquote>\n<p><strong>Tip:<\/strong> reproduce a cross-only bug without your target. A toolchain file that only sets\n<code>CMAKE_SYSTEM_NAME<\/code> to the host's own name makes <code>CMAKE_CROSSCOMPILING<\/code> true with the host compiler.<\/p>\n<\/blockquote>"}, {"id": "step-4", "num": "4", "title": "Feature detection", "min": 10, "banner": "../media/codelab/step-4.gif", "html": "<p>Search the source for Linux-only APIs before you hit them at run time:<\/p>\n<pre><code class=\"language-sh\">grep -rn &quot;getauxval\\|/proc/\\|__linux__\\|epoll\\|prctl&quot; build/src/tesseract/src\n<\/code><\/pre>\n<p>Tesseract uses <code>getauxval(AT_HWCAP)<\/code> on Linux to find ARM's dot-product instructions. QNX doesn't\nhave it, and its system page (<code>cpuinfo<\/code> flags) reports NEON and SVE but not dot-product. The code\nstill compiles, because those paths are under <code>#if defined(__linux__)<\/code>, so on ARM the run-time choice\nfalls back to the plain NEON kernel, which is correct on every 64-bit Arm CPU.<\/p>\n<p>You'd normally fix that by telling the compiler the CPU (<code>-mcpu=cortex-a76<\/code>), but the SDP's\n<code>gcc_ntoaarch64le<\/code> variant passes <code>-march=armv8-a<\/code> itself, and that wins. The aarch64 build also hit\na GCC 10–12 bug: it won't inline <code>vdotq_s32<\/code> into a function marked <code>target(\"+dotprod\")<\/code>. Upstream\nhad fixed that a week earlier, after the 5.5.5 release, so patch 0003 backports their fix:<\/p>\n<pre><code class=\"language-sh\">scripts/build.sh --arch aarch64le        # Raspberry Pi 4/5\n<\/code><\/pre>"}, {"id": "step-5", "num": "5", "title": "Build and boot QNX", "min": 15, "banner": "../media/codelab/step-5.gif", "html": "<pre><code class=\"language-sh\">scripts/build.sh                    # deps, leptonica, tesseract, apps, model, bundle\nscripts/vm.sh create                # mkqnximage --type=qemu --arch=x86_64\nscripts/vm.sh bake                  # put the bundle in the image's /data partition\nscripts/vm.sh start                 # boot; tests/qnx-evidence.sh runs at boot (build/vm/console.log)\nscripts/vm.sh console               # a root shell on the QNX serial console (detach: Ctrl-b d)\n<\/code><\/pre>\n<p><code>bake<\/code> needs no network: it adds the bundle to the image with mkqnximage's <code>data_files.custom<\/code>\nsnippet (one buildfile line per file) and starts the checks from <code>post_start.custom<\/code>. If the image's\n<code>sshd<\/code> works on your host, <code>scripts/deploy.sh<\/code> copies the bundle over ssh instead.<\/p>\n<p>On QNX:<\/p>\n<pre><code class=\"language-sh\">cd /data/tesseract-qnx\nuname -a                                        # QNX ... 8.0.0 ... x86_64\nbin/tesseract tests/images/doc_notice.png - --tessdata-dir share/tessdata\n<\/code><\/pre>"}, {"id": "step-6", "num": "6", "title": "Prove the port", "min": 10, "banner": "../media/codelab/step-6.gif", "html": "<p>A port that compiles isn't necessarily correct. Compare against a build you trust: the <strong>same\nsources built for Linux<\/strong>.<\/p>\n<pre><code class=\"language-sh\"># on the host\nscripts/build.sh --target host &amp;&amp; scripts/make-expected.sh\n# on QNX\nsh tests/run-tests.sh   # ... RESULT: 27 of 27 results identical to Linux x86_64\n<\/code><\/pre>\n<p>Identical bytes across 27 images cover model loading, image decoding, layout analysis and the LSTM's\nSIMD math.<\/p>"}, {"id": "step-7", "num": "7", "title": "A resource manager", "min": 15, "banner": "../media/codelab/step-7.gif", "html": "<p>On QNX, a driver or service is usually a <strong>resource manager<\/strong>: a process that adopts a path and\nanswers <code>open/read/write/close<\/code> messages. Open <a target=\"_blank\" rel=\"noopener\" href=\"https://github.com/vlww/Tesseract-QNX/blob/main/apps/ocrfs/ocrfs.c\"><code>apps/ocrfs/ocrfs.c<\/code><\/a>:<\/p>\n<ul>\n<li><code>resmgr_attach(dpp, &amp;rattr, \"/dev/ocr\", _FTYPE_ANY, 0, &amp;connect_funcs, &amp;io_funcs, &amp;attr)<\/code> claims the path;<\/li>\n<li><code>io_write<\/code> collects the image (<code>resmgr_msgget<\/code> pulls the bytes out of the client's message);<\/li>\n<li><code>io_read<\/code> runs Tesseract and replies with <code>SETIOV(ctp-&gt;iov, text, n)<\/code>;<\/li>\n<li>an <strong>extended OCB<\/strong> (<code>#define IOFUNC_OCB_T struct ocr_ocb<\/code>) keeps each <code>open()<\/code>'s image and result apart.<\/li>\n<\/ul>\n<pre><code class=\"language-sh\">bin/ocrfs -d share/tessdata -r 0.03,0.40,0.68,0.45 -v &amp;\ncp demo/labels/carton_01.png /dev/ocr &amp;&amp; cat /dev/ocr\nexec 3&lt;&gt;/dev/ocr.json; cat demo/labels/carton_02.png &gt;&amp;3; cat &lt;&amp;3; exec 3&lt;&amp;-\n<\/code><\/pre>\n<p>Every request is a message: QNX runs the server thread at the <strong>client's<\/strong> priority and hands the\nserver waiting messages highest priority first. Check it with <code>pidin -p ocrfs<\/code> while a client started\nwith <code>on -p 30 ...<\/code> is being served: the thread's priority follows the client's.<\/p>"}, {"id": "step-8", "num": "8", "title": "Real-time", "min": 10, "banner": "../media/codelab/step-8.gif", "html": "<pre><code class=\"language-sh\">bin/linecheck          # open http://&lt;vm-ip&gt;:8080/ (the baked image already started it at boot)\n<\/code><\/pre>\n<p><img alt=\"The linecheck dashboard\" src=\"../media/dashboard.gif\" /><\/p>\n<p><em>Recorded from the Linux build of the same code. On QNX the page is the same, served by the target.<\/em><\/p>\n<p><code>linecheck<\/code> runs a 1 kHz reject-gate loop (QNX timer → pulse → <code>MsgReceivePulse<\/code>, priority 60) next to\nTesseract (priority 10). Click <strong>Load below gate<\/strong>: a busy thread at priority 15 on every CPU.\nOCR starves and cartons fail safe, while the gate never misses an actuation. Then click <strong>Load above\ngate<\/strong>: the same load at priority 70 stalls the gate for 3 seconds. The rule is to give priorities by\ndeadline, not by importance.<\/p>\n<blockquote>\n<p><strong>The trap we fell into:<\/strong> our load first ran at 30, and the dashboard froze. io-sock, QNX's\nnetwork stack, is an ordinary process at priority 21 (<code>pidin -p io-sock<\/code>), so the load starved it.\nOn QNX, check the priority of every service your real-time path depends on, not just your own threads.<\/p>\n<\/blockquote>"}, {"id": "done", "num": "", "title": "You did it", "min": 0, "banner": "../media/hero.gif", "html": "<p><strong>You did it:<\/strong> a cross-compiled C++ library on QNX, an upstream-quality fix, an equivalence test\nagainst Linux, a resource manager and a real-time demo. The same recipe works for most CMake projects.<\/p><p>Where to go next:<\/p>\n<ul>\n<li><a target=\"_blank\" rel=\"noopener\" href=\"https://github.com/vlww/Tesseract-QNX\">The Tesseract-QNX repository<\/a>, with the build scripts, apps and tests<\/li>\n<li><a target=\"_blank\" rel=\"noopener\" href=\"https://github.com/vlww/Tesseract-QNX/blob/main/docs/PORTING.md\">Porting notes<\/a>: every change and why it was needed<\/li>\n<li><a target=\"_blank\" rel=\"noopener\" href=\"https://github.com/tesseract-ocr/tesseract/pull/4802\">The upstream pull request<\/a> with the two CMake fixes<\/li>\n<li><a target=\"_blank\" rel=\"noopener\" href=\"https://github.com/vlww/Tesseract-QNX/blob/main/evidence/qnx-x86_64-console.log\">The QNX test log<\/a> from a run on QNX 8.0<\/li>\n<\/ul>"}];
+const $ = (id) => document.getElementById(id);
+const seen = new Set(JSON.parse((() => { try { return localStorage.getItem("cl-seen") || "[]"; } catch (e) { return "[]"; } })()));
+
+function build() {
+  $("list").innerHTML = STEPS.map((s, i) =>
+    `<li id="li-${i}"><a href="#${s.id}"><span class="n">${s.num}</span><span>${s.title}</span><span class="m">${s.min ? s.min + " min" : ""}</span></a></li>`).join("");
+}
+
+function show(i) {
+  i = Math.max(0, Math.min(STEPS.length - 1, i));
+  const s = STEPS[i];
+  seen.add(s.id);
+  try { localStorage.setItem("cl-seen", JSON.stringify([...seen])); } catch (e) {}
+  const heading = s.num ? `Step ${s.num}. ${s.title}` : s.title;
+  $("page").innerHTML = `<img class="banner" src="${s.banner}" alt="${heading}"><h2 class="t">${heading}</h2>${s.html}`;
+  $("page").querySelectorAll("pre").forEach((pre) => {
+    const b = document.createElement("button");
+    b.className = "copy"; b.textContent = "Copy";
+    b.onclick = () => navigator.clipboard.writeText(pre.querySelector("code").innerText.trim())
+      .then(() => { b.textContent = "Copied"; setTimeout(() => (b.textContent = "Copy"), 1200); });
+    pre.appendChild(b);
+  });
+  STEPS.forEach((t, k) => {
+    const li = $("li-" + k);
+    li.classList.toggle("on", k === i); li.classList.toggle("seen", seen.has(t.id));
+    if (k === i) li.firstChild.setAttribute("aria-current", "step"); else li.firstChild.removeAttribute("aria-current");
+  });
+  const left = STEPS.slice(i).reduce((a, t) => a + t.min, 0);
+  $("left").innerHTML = left ? `About <b>${left} min</b> left` : "Finished";
+  $("bar").style.width = `${100 * i / (STEPS.length - 1)}%`;
+  $("back").hidden = i === 0;
+  $("next").textContent = i === STEPS.length - 2 ? "Finish" : i === STEPS.length - 1 ? "Open the repository" : "Next";
+  document.title = `${heading} | Tesseract-QNX codelab`;
+  window.scrollTo(0, 0);
+  $("nav").classList.remove("open"); $("menu").setAttribute("aria-expanded", "false");
+  cur = i;
+}
+
+let cur = 0;
+const idx = () => Math.max(0, STEPS.findIndex((s) => "#" + s.id === location.hash));
+const go = (i) => { if (i >= 0 && i < STEPS.length) location.hash = STEPS[i].id; };
+$("back").onclick = () => go(cur - 1);
+$("next").onclick = () => cur === STEPS.length - 1 ? window.open("https://github.com/vlww/Tesseract-QNX", "_blank") : go(cur + 1);
+$("menu").onclick = () => { const o = $("nav").classList.toggle("open"); $("menu").setAttribute("aria-expanded", String(o)); };
+window.addEventListener("hashchange", () => show(idx()));
+document.addEventListener("keydown", (e) => {
+  if (e.target.closest("input, textarea") || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.key === "ArrowRight") go(cur + 1);
+  if (e.key === "ArrowLeft") go(cur - 1);
+});
+build();
+show(idx());
+</script>
+</body>
+</html>

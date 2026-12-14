@@ -4,7 +4,7 @@
 
 **What you'll build:** Tesseract OCR running on QNX OS 8.0 in QEMU, cross-compiled from a Linux host,
 with its output checked byte for byte against a Linux build, and then used from a QNX resource manager.
-**Time:** about 90 minutes, mostly compile time. **Level:** comfortable with a Linux shell and CMake;
+**Time:** about 100 minutes, mostly compile time. **Level:** comfortable with a Linux shell and CMake;
 no QNX experience needed.
 
 You'll learn the general recipe for bringing a CMake project to QNX: a toolchain file, dependencies
