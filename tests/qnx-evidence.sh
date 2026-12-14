@@ -27,6 +27,8 @@ echo
 pidin -p ocrfs 2>/dev/null | head -6
 
 echo "### LINECHECK"
+# LINECHECK_ARGS / LINECHECK_DOTPRODUCT: set by `vm.sh bake` for emulated CPUs
+if [ -n "${LINECHECK_DOTPRODUCT:-}" ]; then DOTPRODUCT=$LINECHECK_DOTPRODUCT; export DOTPRODUCT; fi
 bin/linecheck ${LINECHECK_ARGS:-} > /data/linecheck.log 2>&1 &
 sleep 5
 head -20 /data/linecheck.log

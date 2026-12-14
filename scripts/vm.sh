@@ -56,7 +56,14 @@ case "${1:-}" in
       case "$f" in bin/*|*.sh) p=755 ;; *) p=644 ;; esac
       echo "[uid=0 gid=0 perms=$p] tesseract-qnx/$f=$B/$f"
     done > local/snippets/data_files.custom
-    echo "sh /data/tesseract-qnx/tests/qnx-evidence.sh &" > local/snippets/post_start.custom
+    # Under emulation OCR takes ~0.7 s a label (vs ~20 ms native), so space the
+    # cartons out, use both CPUs for OCR, and use the generic dot product kernel
+    # (emulated AVX2 is about 2x slower than plain scalar code under TCG).
+    env=""
+    if [ ! -w /dev/kvm ]; then
+      env='LINECHECK_ARGS="--period-ms 1500 --transit-ms 3500 --workers 2" LINECHECK_DOTPRODUCT=generic '
+    fi
+    echo "${env}sh /data/tesseract-qnx/tests/qnx-evidence.sh &" > local/snippets/post_start.custom
     size=$(( $(du -sm "$B" | cut -f1) * 3 + 100 ))
     mkqnximage --noprompt --data-size="$size" --build >/dev/null
     echo "baked $(wc -l < local/snippets/data_files.custom) files into /data/tesseract-qnx (data partition ${size} MB)"
