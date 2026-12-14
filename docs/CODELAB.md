@@ -154,7 +154,7 @@ answers `open/read/write/close` messages. Open [`apps/ocrfs/ocrfs.c`](../apps/oc
 * an **extended OCB** (`#define IOFUNC_OCB_T struct ocr_ocb`) keeps each `open()`'s image and result apart.
 
 ```sh
-bin/ocrfs -v &
+bin/ocrfs -r 0.03,0.40,0.68,0.45 -v &
 cp demo/labels/carton_01.png /dev/ocr && cat /dev/ocr
 exec 3<>/dev/ocr.json; cat demo/labels/carton_02.png >&3; cat <&3; exec 3<&-
 ```

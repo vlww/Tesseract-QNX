@@ -167,6 +167,8 @@ std::string to_json(const OcrResult &r) {
 
 struct ocr_engine {
   tqnx::OcrEngine engine;
+  bool has_roi = false;
+  float roi[4] = {0, 0, 1, 1};
 };
 
 extern "C" ocr_engine *ocr_create(const char *datapath, const char *lang, int psm, char *err,
@@ -183,7 +185,7 @@ extern "C" ocr_engine *ocr_create(const char *datapath, const char *lang, int ps
 
 extern "C" int ocr_run(ocr_engine *e, const unsigned char *data, size_t len, int as_json,
                        char **out, size_t *outlen, double *ms) {
-  tqnx::OcrResult r = e->engine.recognize(data, len);
+  tqnx::OcrResult r = e->engine.recognize(data, len, e->has_roi ? e->roi : nullptr);
   std::string s = as_json ? tqnx::to_json(r) + "\n" : (r.ok ? r.text : "error: " + r.error + "\n");
   *out = static_cast<char *>(malloc(s.size() + 1));
   if (!*out) return -1;
@@ -191,6 +193,11 @@ extern "C" int ocr_run(ocr_engine *e, const unsigned char *data, size_t len, int
   *outlen = s.size();
   if (ms) *ms = r.ms;
   return r.ok ? 0 : -1;
+}
+
+extern "C" void ocr_set_roi(ocr_engine *e, const float roi[4]) {
+  e->has_roi = roi != nullptr;
+  if (roi) memcpy(e->roi, roi, sizeof e->roi);
 }
 
 extern "C" void ocr_destroy(ocr_engine *e) { delete e; }

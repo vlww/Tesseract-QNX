@@ -17,7 +17,7 @@ unset DOTPRODUCT
 bin/ocrbench --tessdata "$TD" --psm 6 --roi 0.03,0.40,0.68,0.45 --repeat 3 demo/labels/carton_0[1-4].png 2>&1 | tail -8
 
 echo "### OCRFS"
-bin/ocrfs -d "$TD" &
+bin/ocrfs -d "$TD" -r 0.03,0.40,0.68,0.45 &
 i=0; while [ ! -e /dev/ocr ] && [ $i -lt 120 ]; do sleep 1; i=$((i + 1)); done
 ls -l /dev/ocr /dev/ocr.json
 cp demo/labels/carton_01.png /dev/ocr && cat /dev/ocr

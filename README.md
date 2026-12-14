@@ -43,7 +43,7 @@ QNX pathname space. Any process, in any language, even a shell script, gets OCR 
 `open`/`write`/`read`, with no library linked in:
 
 ```sh
-# bin/ocrfs -v &
+# bin/ocrfs -r 0.03,0.40,0.68,0.45 -v &
 # cp demo/labels/carton_01.png /dev/ocr && cat /dev/ocr
 LOT K7Q2291
 EXP 2027-08

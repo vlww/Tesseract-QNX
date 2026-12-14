@@ -19,6 +19,10 @@ ocr_engine *ocr_create(const char *datapath, const char *lang, int psm, char *er
 int ocr_run(ocr_engine *e, const unsigned char *data, size_t len, int as_json, char **out,
             size_t *outlen, double *ms);
 
+/* Restrict recognition to a region of every image: x, y, w, h as fractions of
+ * the image size (NULL = whole image). */
+void ocr_set_roi(ocr_engine *e, const float roi[4]);
+
 void ocr_destroy(ocr_engine *e);
 const char *ocr_version(void);
 

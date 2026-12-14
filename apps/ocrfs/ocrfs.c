@@ -23,7 +23,10 @@
  * OCR request is served at high priority, a background client's at its own.
  *
  * Usage (as root, from the bundle directory):
- *   bin/ocrfs [-d tessdata_dir] [-l lang] [-m psm] [-p /dev/ocr] [-v] &
+ *   bin/ocrfs [-d tessdata_dir] [-l lang] [-m psm] [-r x,y,w,h] [-p /dev/ocr] [-v] &
+ *
+ * -r limits OCR to a region of each image, as fractions of its size; for the
+ * demo's carton labels: -r 0.03,0.40,0.68,0.45 (the printed lot/expiry/serial).
  */
 
 #include <errno.h>
@@ -228,16 +231,25 @@ int main(int argc, char **argv)
     const char *lang = "eng";
     const char *path = "/dev/ocr";
     int psm = 6;
+    float roi[4];
+    int has_roi = 0;
     int opt;
-    while ((opt = getopt(argc, argv, "d:l:m:p:vh")) != -1) {
+    while ((opt = getopt(argc, argv, "d:l:m:r:p:vh")) != -1) {
         switch (opt) {
         case 'd': tessdata = optarg; break;
         case 'l': lang = optarg; break;
         case 'm': psm = atoi(optarg); break;
+        case 'r':
+            if (sscanf(optarg, "%f,%f,%f,%f", &roi[0], &roi[1], &roi[2], &roi[3]) != 4) {
+                fprintf(stderr, "ocrfs: -r wants x,y,w,h (fractions of the image)\n");
+                return 2;
+            }
+            has_roi = 1;
+            break;
         case 'p': path = optarg; break;
         case 'v': verbose = 1; break;
         default:
-            fprintf(stderr, "usage: ocrfs [-d tessdata_dir] [-l lang] [-m psm] [-p path] [-v]\n");
+            fprintf(stderr, "usage: ocrfs [-d tessdata_dir] [-l lang] [-m psm] [-r x,y,w,h] [-p path] [-v]\n");
             return opt == 'h' ? 0 : 2;
         }
     }
@@ -248,6 +260,8 @@ int main(int argc, char **argv)
         fprintf(stderr, "ocrfs: %s\n", err);
         return 1;
     }
+    if (has_roi)
+        ocr_set_roi(engine, roi);
 
     dispatch_t *dpp = dispatch_create();
     if (!dpp) {
