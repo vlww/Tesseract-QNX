@@ -63,12 +63,14 @@ def pane():
     return sh("tmux capture-pane -p -J -t qnx -S -200", check=False)
 
 
-def wait_pane(text, timeout=180):
+def wait_pane(scene, text, timeout=180):
+    """Wait for text on the QNX console. Waits through the page so that
+    screencast frames keep being acknowledged (a plain sleep stalls them)."""
     end = time.time() + timeout
     while time.time() < end:
         if text in pane():
             return True
-        time.sleep(0.5)
+        scene.page.wait_for_timeout(400)
     print(f"  timed out waiting for {text!r}", file=sys.stderr)
     return False
 
@@ -212,7 +214,7 @@ def main():
             term_type(s, "ls bin"); s.hold(1.5)
             s.cap("The real Tesseract 5.5.5, cross-compiled with the QNX SDP")
             term_type(s, "bin/tesseract --tessdata-dir share/tessdata tests/images/doc_sign.png - 2>/dev/null")
-            wait_pane("conveyor is running"); s.hold(3)
+            wait_pane(s, "conveyor is running"); s.hold(3)
             s.mark("end"); s.stop()
             segs.append(render(s, f"{OUT}/02.mp4"))
 
@@ -234,7 +236,7 @@ def main():
             s.start()
             s.cap("27 images read on QNX, compared byte for byte with Linux (sped up)", "top")
             term_type(s, "sh tests/run-tests.sh 2>/dev/null")
-            wait_pane("RESULT:", 300); s.hold(5)
+            wait_pane(s, "RESULT:", 300); s.hold(5)
             s.stop()
             run = s.total - 5                 # the run, sped up to about 11 s; the result at normal speed
             segs.append(render(s, f"{OUT}/04a.mp4", end=run, speed=max(1.0, run / 11)))
@@ -274,7 +276,7 @@ def main():
             s.cap("OCR as a QNX resource manager. Any process can use it")
             term_type(s, "ls -l /dev/ocr*"); s.hold(1.5)
             term_type(s, "cp demo/labels/carton_01.png /dev/ocr && cat /dev/ocr")
-            wait_pane("SN 335431-3", 60); s.hold(4)
+            wait_pane(s, "SN 335431-3", 60); s.hold(4)
             s.stop()
             segs.append(render(s, f"{OUT}/06.mp4"))
 
