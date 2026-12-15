@@ -206,7 +206,7 @@ def main():
             term_type(s, "uname -a"); s.hold(1.5)
             term_type(s, "ls bin"); s.hold(1.5)
             s.cap("The real Tesseract 5.5.5, cross-compiled with the QNX SDP")
-            term_type(s, "bin/tesseract tests/images/doc_sign.png - 2>/dev/null")
+            term_type(s, "bin/tesseract --tessdata-dir share/tessdata tests/images/doc_sign.png - 2>/dev/null")
             wait_pane("conveyor is running"); s.hold(3)
             s.mark("end"); s.stop()
             segs.append(render(s, f"{OUT}/02.mp4"))
