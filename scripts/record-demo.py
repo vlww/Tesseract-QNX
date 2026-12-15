@@ -124,6 +124,7 @@ class Scene:
         last = max(self.frames[-1][0] + 0.1, self.frames[-1][0] + (t_end - self.frames[-1][0]))
         lst = os.path.join(self.dir, "frames.txt")
         with open(lst, "w") as f:
+            self.total = last - self.frames[0][0]
             for (t, p), nxt in zip(self.frames, self.frames[1:] + [(last, None)]):
                 f.write(f"file '{p}'\nduration {max(0.001, nxt[0] - t):.4f}\n")
             f.write(f"file '{self.frames[-1][1]}'\n")
@@ -180,7 +181,7 @@ def main():
     sh("tmux send-keys -t qnx '' Enter 'cd /data/tesseract-qnx' Enter 'clear' Enter")
     sh("tmux set -t qnx status off")
     ttyd = subprocess.Popen(["ttyd", "-W", "-p", "7681", "-i", "lo",
-                             "-t", "fontSize=36", "-t", "fontFamily=DejaVu Sans Mono",
+                             "-t", "fontSize=44", "-t", "fontFamily=DejaVu Sans Mono",
                              "-t", 'theme={"background":"#2e3431","foreground":"#e2e4df","cursor":"#d99c17"}',
                              "tmux", "attach", "-t", "qnx"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     for _ in range(20):
@@ -232,11 +233,12 @@ def main():
             sh("tmux clear-history -t qnx"); term_type(s, "clear", 20); s.page.wait_for_timeout(600)
             s.start()
             s.cap("27 images read on QNX, compared byte for byte with Linux (sped up)")
-            term_type(s, "sh tests/run-tests.sh 2>/dev/null | grep -v '^#'")
-            wait_pane("RESULT:", 300); s.hold(4)
+            term_type(s, "sh tests/run-tests.sh 2>/dev/null")
+            wait_pane("RESULT:", 300); s.hold(5)
             s.stop()
-            dur = s.frames[-1][0] - s.frames[0][0]
-            segs.append(render(s, f"{OUT}/04.mp4", speed=max(1.0, dur / 14)))
+            run = s.total - 5                 # the run, sped up to about 11 s; the result at normal speed
+            segs.append(render(s, f"{OUT}/04a.mp4", end=run, speed=max(1.0, run / 11)))
+            segs.append(render(s, f"{OUT}/04b.mp4", start=run))
 
             # 5. the line, served by QNX
             s = Scene(b, "05-dashboard", viewport=(round(W / 0.9), round(H / 0.9)))
