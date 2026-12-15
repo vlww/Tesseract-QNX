@@ -1,5 +1,3 @@
----
-
 ![Tesseract for QNX](https://raw.githubusercontent.com/vlww/Tesseract-QNX/main/docs/media/hero.gif)
 
 **Tesseract is the most widely used open source OCR engine, and until now, it hasn't been ported to QNX.**
@@ -232,5 +230,3 @@ I also learned that a port isn't done when it compiles. Comparing outputs agains
 - Move the gate onto QNX OS for Safety 8.0, with OCR in its own lower priority process through ocrfs
 - Decode the 2D barcode too and cross-check it against the printed text, since the barcode is what wholesalers and pharmacies scan
 - Add more languages and submit the port to qnx-ports so it shows up on the QNX open source dashboard
-
----
