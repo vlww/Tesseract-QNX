@@ -232,7 +232,7 @@ def main():
             s.page.mouse.click(W / 2, H / 2)
             sh("tmux clear-history -t qnx"); term_type(s, "clear", 20); s.page.wait_for_timeout(600)
             s.start()
-            s.cap("27 images read on QNX, compared byte for byte with Linux (sped up)")
+            s.cap("27 images read on QNX, compared byte for byte with Linux (sped up)", "top")
             term_type(s, "sh tests/run-tests.sh 2>/dev/null")
             wait_pane("RESULT:", 300); s.hold(5)
             s.stop()
