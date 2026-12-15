@@ -76,9 +76,9 @@ def main():
                 s = term_scene(b, "console")
                 rd.term_type(s, "uname -a"); s.hold(1.2)
                 s.mark("cmd")
-                rd.term_type(s, "bin/tesseract --tessdata-dir share/tessdata tests/images/doc_sign.png - 2>/dev/null")
+                rd.term_type(s, "bin/tesseract --tessdata-dir share/tessdata demo/photos/forklift_sign.png - --psm 6 2>/dev/null")
                 s.mark("enter")
-                rd.wait_pane(s, "conveyor is running"); s.mark("out"); s.hold(4)
+                rd.wait_pane(s, "KEEP CLEAR"); s.mark("out"); s.hold(4)
                 s.stop()
                 marks["console"] = {k: rel(s, k) for k in s.marks} | {"total": round(s.total, 2)}
                 rd.render(s, f"{OUT}/console.mp4")
