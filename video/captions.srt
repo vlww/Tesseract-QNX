@@ -1,0 +1,320 @@
+1
+00:00:01,200 --> 00:00:03,270
+Tesseract is the most widely used open
+
+2
+00:00:03,320 --> 00:00:05,590
+source OCR engine in the world.
+
+3
+00:00:05,640 --> 00:00:08,600
+And somehow, it doesn't even run on QNX 8.0 yet!
+
+4
+00:00:09,500 --> 00:00:11,490
+So I ported it to QNX.
+
+5
+00:00:11,540 --> 00:00:13,290
+I cross-compiled Tesseract and the libraries
+
+6
+00:00:13,340 --> 00:00:15,950
+it depends on with the QNX toolchain.
+
+7
+00:00:16,000 --> 00:00:16,570
+Along the way,
+
+8
+00:00:16,620 --> 00:00:18,430
+I fixed its build so it stops trying to run
+
+9
+00:00:18,480 --> 00:00:20,590
+test programs while cross-compiling,
+
+10
+00:00:20,640 --> 00:00:22,690
+switched it to QNX's built-in threading,
+
+11
+00:00:22,740 --> 00:00:26,170
+and patched its ARM math code for the QNX compiler.
+
+12
+00:00:26,220 --> 00:00:27,830
+Two of those fixes are now a pull request
+
+13
+00:00:27,880 --> 00:00:30,030
+to the main Tesseract project.
+
+14
+00:00:30,080 --> 00:00:33,440
+And here it is running on QNX, reading a sign.
+
+15
+00:00:34,400 --> 00:00:35,710
+So this project functions,
+
+16
+00:00:35,760 --> 00:00:37,270
+but why does that matter?
+
+17
+00:00:37,320 --> 00:00:39,530
+Let's take medicine for example.
+
+18
+00:00:39,580 --> 00:00:42,190
+Americans fill almost six billion prescriptions a year,
+
+19
+00:00:42,240 --> 00:00:43,810
+and every pack has a lot number,
+
+20
+00:00:43,860 --> 00:00:46,770
+an expiry date and a serial number printed on it.
+
+21
+00:00:46,820 --> 00:00:49,430
+The WHO estimates at least one in ten medicines
+
+22
+00:00:49,480 --> 00:00:52,390
+in poorer countries is substandard or fake,
+
+23
+00:00:52,440 --> 00:00:54,630
+and serial numbers help fight that.
+
+24
+00:00:54,680 --> 00:00:56,350
+And in one FDA analysis,
+
+25
+00:00:56,400 --> 00:00:58,350
+almost a third of tablet recalls came from
+
+26
+00:00:58,400 --> 00:01:00,490
+packaging and labeling mistakes.
+
+27
+00:01:00,540 --> 00:01:02,990
+So I built a packaging line to demo this.
+
+28
+00:01:03,040 --> 00:01:04,723
+A camera reads every carton,
+
+29
+00:01:04,773 --> 00:01:06,890
+Tesseract checks it against the batch record,
+
+30
+00:01:06,940 --> 00:01:09,260
+and anything wrong gets pulled off the line.
+
+31
+00:01:10,200 --> 00:01:12,090
+And it's not just medicine.
+
+32
+00:01:12,140 --> 00:01:14,680
+Food packers print best-by dates on every package.
+
+33
+00:01:14,730 --> 00:01:18,810
+Car makers stamp part numbers so a bad batch can be traced.
+
+34
+00:01:18,860 --> 00:01:21,330
+Warehouses sort everything by shipping label.
+
+35
+00:01:21,380 --> 00:01:24,390
+Anywhere a machine has to read text and act on it instantly,
+
+36
+00:01:24,440 --> 00:01:26,990
+this project has a pretty substantial use case,
+
+37
+00:01:27,040 --> 00:01:30,000
+and that's exactly the kind of machine QNX is built for.
+
+38
+00:01:31,000 --> 00:01:32,290
+Here's the hard part.
+
+39
+00:01:32,340 --> 00:01:33,530
+Reading a label takes a different
+
+40
+00:01:33,580 --> 00:01:35,270
+amount of time for every carton,
+
+41
+00:01:35,320 --> 00:01:38,110
+but the gate has to fire at an exact moment.
+
+42
+00:01:38,160 --> 00:01:40,510
+That's usually split across two computers.
+
+43
+00:01:40,560 --> 00:01:42,410
+Here, it just uses one.
+
+44
+00:01:42,460 --> 00:01:44,510
+The gate runs at high priority on a QNX
+
+45
+00:01:44,560 --> 00:01:46,370
+timer that ticks every millisecond,
+
+46
+00:01:46,420 --> 00:01:48,610
+and Tesseract runs below it.
+
+47
+00:01:48,660 --> 00:01:50,590
+Watch, I'll max out every CPU.
+
+48
+00:01:50,640 --> 00:01:51,990
+Tesseract slows down,
+
+49
+00:01:52,040 --> 00:01:53,870
+so anything it can't finish goes to
+
+50
+00:01:53,920 --> 00:01:55,830
+the reject bin to get rechecked.
+
+51
+00:01:55,880 --> 00:01:56,870
+Nothing unchecked ships,
+
+52
+00:01:56,920 --> 00:01:58,720
+and the gate never misses.
+
+53
+00:01:59,600 --> 00:02:02,090
+So why does the gate get top priority?
+
+54
+00:02:02,140 --> 00:02:04,270
+Here's what happens if someone ranks it wrong.
+
+55
+00:02:04,320 --> 00:02:05,630
+This is the same heavy load,
+
+56
+00:02:05,680 --> 00:02:07,630
+but now it's ranked above the gate.
+
+57
+00:02:07,680 --> 00:02:09,450
+The gate can't get any processor time,
+
+58
+00:02:09,500 --> 00:02:11,070
+so it freezes for a few seconds,
+
+59
+00:02:11,120 --> 00:02:14,130
+and cartons slide right past without being checked.
+
+60
+00:02:14,180 --> 00:02:16,550
+QNX always runs the highest-ranked job first,
+
+61
+00:02:16,600 --> 00:02:18,650
+so as long as the gate is on top,
+
+62
+00:02:18,700 --> 00:02:20,540
+nothing else running on the machine can stop it.
+
+63
+00:02:21,600 --> 00:02:23,290
+I also turned Tesseract into a service
+
+64
+00:02:23,340 --> 00:02:25,830
+the whole system can share.
+
+65
+00:02:25,880 --> 00:02:25,930
+Normally,
+
+66
+00:02:25,980 --> 00:02:27,630
+every program that wants OCR has
+
+67
+00:02:27,680 --> 00:02:29,290
+to bundle the entire library,
+
+68
+00:02:29,340 --> 00:02:30,870
+which wastes memory and means updating
+
+69
+00:02:30,920 --> 00:02:32,750
+each program separately.
+
+70
+00:02:32,800 --> 00:02:36,030
+On QNX, I made OCR show up as a file instead.
+
+71
+00:02:36,080 --> 00:02:37,710
+A program copies an image in,
+
+72
+00:02:37,760 --> 00:02:40,240
+reads the text back out, and that's it.
+
+73
+00:02:41,100 --> 00:02:42,870
+And to go above and beyond,
+
+74
+00:02:42,920 --> 00:02:44,930
+QNX reads twenty-seven test images and
+
+75
+00:02:44,980 --> 00:02:47,190
+every byte matches the Linux version.
+
+76
+00:02:47,240 --> 00:02:48,930
+I also wrote a step-by-step codelab,
+
+77
+00:02:48,980 --> 00:02:52,260
+so anyone can port their own library to QNX the same way.
+
+78
+00:02:53,200 --> 00:02:55,170
+That's Tesseract for QNX.
+
+79
+00:02:55,220 --> 00:02:56,390
+Everything's linked below.
+
+80
+00:02:56,440 --> 00:02:57,200
+Thanks for watching!
+

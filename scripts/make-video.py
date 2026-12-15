@@ -484,7 +484,14 @@ OCR_BARS = [RNG.uniform(70, 300) for _ in range(60)]
 
 
 class Video:
-    def __init__(self, footage, oss):
+    def __init__(self, footage, oss, captions=None):
+        self.cues = []
+        if captions:
+            for blk in open(captions).read().strip().split("\n\n"):
+                ln = blk.strip().split("\n")
+                tt = [sum(float(x) * m for x, m in zip(v.replace(",", ".").split(":"), (3600, 60, 1)))
+                      for v in ln[1].split(" --> ")]
+                self.cues.append((tt[0], tt[1], " ".join(ln[2:])))
         fp = lambda n: os.path.join(footage, n + ".mp4")
         self.clips = {n: Clip(fp(n), name=n) for n in ("console", "tests", "ocrfs", "dash", "codelab", "pr")}
         self.oss = Clip(oss, 2016, 1208, "oss")
@@ -498,7 +505,7 @@ class Video:
             d(k, v)
         self.shots = [
             (0.0, 5.45, self.title), (5.45, 9.45, self.qnxoss),
-            (9.45, 11.5, self.ported), (11.5, 16.05, self.build), (16.05, 28.0, self.fixes),
+            (9.45, 16.05, self.ocrdemo), (16.05, 28.0, self.fixes),
             (28.0, 30.0, self.prpage), (30.0, 34.45, self.console),
             (34.45, 37.1, self.why), (37.1, 39.45, self.medicine), (39.45, 42.35, self.billions),
             (42.35, 46.7, self.pack), (46.7, 53.95, self.who), (53.95, 60.4, self.fda),
@@ -527,13 +534,20 @@ class Video:
         g.text(word, x0, base, size, "ink", wght, wdth)
         g.cx.restore()
         f = pfont(size, wght, wdth)
-        fade = 1 - eo(p(t, 2.3, 0.8))
-        for i, ch in enumerate(word):
-            lx = x0 + f.getlength(word[:i])
-            bx0, by0, bx1, by1 = f.getbbox(ch, anchor="ls")
-            right = lx + bx1
-            k = clamp((beam - right) / 120) * fade
-            obox(g, lx + bx0 - 6, base + by0 - 6, bx1 - bx0 + 12, by1 - by0 + 12, k)
+        cap_y = base + f.getbbox("H", anchor="ls")[1]
+        xh_y = base + f.getbbox("x", anchor="ls")[1]
+        gx0, gx1 = x0 - 70, x0 + adv + 70
+        gk = 1 - eo(p(t, 2.6, 0.6))
+        for y, name in ((cap_y, "cap height"), (xh_y, "x-height"), (base, "baseline")):
+            g.line([(gx0, y), (max(gx0, min(beam + 30, gx1)), y)], "caution", 2, 0.9 * gk * eo(p(t, 0.2, 0.2)))
+            g.text(name, gx1 + 14, y, 20, "ink2", mono=True, a=gk * eo(p(t, 1.35, 0.3)), mid=True)
+        kb = eo(p(t, 1.45, 0.45))
+        if kb > 0:
+            pad, L = 26, 46
+            bx0, by0 = x0 - pad - (1 - kb) * 20, cap_y - pad - (1 - kb) * 20
+            bx1, by1 = x0 + adv + pad + (1 - kb) * 20, base + pad + (1 - kb) * 20
+            for cx_, cy_, dx, dy in ((bx0, by0, 1, 1), (bx1, by0, -1, 1), (bx0, by1, 1, -1), (bx1, by1, -1, -1)):
+                g.line([(cx_ + dx * L, cy_), (cx_, cy_), (cx_, cy_ + dy * L)], "caution", 5, kb)
         scanbeam(g, x0 - 40, x0 + adv + 40, base - 250, base + 70, u)
         k = eo(p(t, 0.95, 0.5))
         g.text("The most widely used open source OCR engine", W / 2, 590 + (1 - k) * 18, 54, "ink2", 500,
@@ -592,58 +606,116 @@ class Video:
         g.circle(bx + bw - 30, by + 30, 46 * s, "caution")
         g.line([(bx + bw - 50, by + 30), (bx + bw - 34, by + 46), (bx + bw - 8, by + 14)], "ink", 8, s)
 
-    def build(self, g, t):
+    # real output of /dev/ocr.json on QNX for demo/labels/carton_01.png
+    OCR = [(64, 197, 64, 30, 92, "LOT"), (176, 200, 157, 35, 89, "K7Q2291"), (62, 247, 65, 30, 93, "EXP"),
+           (175, 249, 157, 33, 96, "2027-08"), (66, 296, 42, 30, 68, "SN"), (179, 298, 180, 34, 68, "335431-3")]
+
+    def binarized(self):
+        if not hasattr(self, "_bin"):
+            gimg = np.array(Image.open(CARTON).convert("L"))
+            hist = np.bincount(gimg.ravel(), minlength=256).astype(float)
+            tot, sm = gimg.size, np.dot(np.arange(256), hist)
+            best, thr, wb, sb = 0, 128, 0.0, 0.0
+            for k in range(256):
+                wb += hist[k]
+                if wb == 0 or wb == tot:
+                    continue
+                sb += k * hist[k]
+                mb, mf = sb / wb, (sm - sb) / (tot - wb)
+                v = wb * (tot - wb) * (mb - mf) ** 2
+                if v > best:
+                    best, thr = v, k
+            b = np.where(gimg > thr, 255, 0).astype(np.uint8)
+            rgba = np.dstack([b, b, b, np.full_like(b, 255)])
+            self._bin = surf_rgba(rgba)
+        return self._bin
+
+    def ocrdemo(self, g, t):
         g.fill("ground")
-        libs = [("Tesseract", "5.5.5", "scan", 11.55), ("Leptonica", "1.87.0", "photo", 13.15),
-                ("libpng", "1.6.47", "file-download", 13.35), ("zlib", "1.3.1", "packages", 13.55)]
-        x, w, h = 140, 500, 118
-        for i, (n, v, ic, t0) in enumerate(libs):
-            k = eo(p(t, t0, 0.4))
-            y = 225 + i * 165 + (1 - k) * 30
-            card(g, x - (1 - k) * 60, y, w, h, k, "belt" if i == 0 else "panel")
-            fg = "label" if i == 0 else "ink"
-            g.icon(ic, x + 64, y + h / 2, 56, fg, k, sw=1.6)
-            g.text(n, x + 120, y + h / 2 - 2, 46, fg, 700, 104, a=k, mid=True)
-            g.text(v, x + w - 30, y + h / 2, 30, "rule" if i == 0 else "ink2", 500, a=k, anchor="r", mid=True)
-            if i and k > 0:
-                g.line([(x + 30, y - 47), (x + 30, y)], "rule", 3, k)
-        # toolchain
-        k = back(p(t, 14.35, 0.5))
-        bx, by, bw, bh = 820, 380, 440, 320
-        if k > 0.01:
+        sc, ox, oy = 1.2, 80, 160
+        X = lambda v: ox + v * sc
+        Y = lambda v: oy + v * sc
+        k = eo(p(t, 9.45, 0.45))
+        iw, ih = 820 * sc, 440 * sc
+        g.shadow(ox, oy, iw, ih, 6, k)
+        g.put(image(CARTON), (0, 0, 820, 440), (ox - (1 - k) * 60, oy, iw, ih), k, 6)
+        # region of interest
+        rx0, ry0, rx1, ry1 = 44, 180, 380, 350
+        kr = eo(p(t, 9.95, 0.4))
+        if kr > 0:
+            g.stroke_rect(X(rx0), Y(ry0), (rx1 - rx0) * sc * kr, (ry1 - ry0) * sc, "caution", 3, kr, 4)
+            pill(g, X(rx1) + 4, Y(ry0) - 2, "ROI", 18, bg="caution", fg="ink", a=kr, accent=None, anchor="r", wght=700)
+        # binarize the region, left to right
+        u = eio(p(t, 10.55, 0.8))
+        if u > 0:
             g.cx.save()
-            g.cx.translate(bx + bw / 2, by + bh / 2)
-            g.cx.scale(k, k)
-            g.cx.translate(-bx - bw / 2, -by - bh / 2)
-            card(g, bx, by, bw, bh, 1, "belt")
-            g.icon("settings-automation", bx + bw / 2, by + 100, 96, "caution", sw=1.4,
-                   rot=(t - 14.3) * 0.8)
-            g.text("QNX toolchain", bx + bw / 2, by + 210, 46, "label", 700, 104, anchor="m", mid=True)
-            g.text("qcc · SDP 8.0", bx + bw / 2, by + 262, 30, "rule", 500, anchor="m", mid=True)
+            g.cx.rectangle(X(rx0), Y(ry0), (rx1 - rx0) * sc * u, (ry1 - ry0) * sc)
+            g.cx.clip()
+            g.put(self.binarized(), (0, 0, 820, 440), (ox, oy, iw, ih), 1)
             g.cx.restore()
-        # flows
-        flow = eo(p(t, 14.6, 0.5))
-        for i in range(4):
-            y = 225 + i * 165 + 59
-            pts = [(x + w, y), (x + w + 90, y), (bx - 20, by + bh / 2)]
-            g.line([pts[0], (lerp(pts[0][0], pts[1][0], flow), y)], "rule", 4, flow)
-            if flow >= 1:
-                g.line(pts[1:], "rule", 4, 1)
-                ph = ((t - 15.1) * 0.9 + i * 0.25) % 1
-                px, py = lerp(pts[1][0], pts[2][0], ph), lerp(pts[1][1], pts[2][1], ph)
-                g.circle(px, py, 8, "kraft")
-        outs = [("x86_64", 15.0), ("aarch64", 15.25)]
-        for i, (n, t0) in enumerate(outs):
-            k = eo(p(t, t0, 0.4))
-            y = 400 + i * 170
-            g.line([(bx + bw + 20, by + bh / 2), (bx + bw + 20 + 120 * k, y + 60)], "rule", 4, k)
-            card(g, 1420 + (1 - k) * 40, y, 380, 120, k, "panel")
-            g.icon("cpu", 1490 + (1 - k) * 40, y + 60, 60, "ink", k)
-            g.text(n, 1550 + (1 - k) * 40, y + 60, 46, "ink", 700, 104, a=k, mid=True)
-        g.text("QNX binaries", 1610, 760, 32, "ink2", 600, anchor="m", a=eo(p(t, 15.4, 0.4)), mid=True)
+            if u < 1:
+                xx = X(rx0) + (rx1 - rx0) * sc * u
+                g.rect(xx - 3, Y(ry0), 6, (ry1 - ry0) * sc, "caution", 1)
+        # word boxes with confidence
+        for i, (x, y, w, h, conf, s) in enumerate(self.OCR):
+            kb = eo(p(t, 11.45 + i * 0.22, 0.25))
+            if kb <= 0:
+                continue
+            g.stroke_rect(X(x) - 5, Y(y) - 5, w * sc + 10, h * sc + 10, "caution", 3, kb, 3)
+            g.rect(X(x) - 5, Y(y) - 5, w * sc + 10, h * sc + 10, "caution", 0.12 * kb, 3)
+            pill(g, X(x) + w * sc + 10, Y(y) - 4, str(conf), 18, a=kb, accent=None, wght=700)
+        # right panel
+        px, py, pw = 1110, 160, 740
+        kp = eo(p(t, 9.55, 0.45))
+        card(g, px, py, pw, 528, kp, "belt")
+        g.text("OCR on QNX 8.0", px + 40, py + 62, 44, "label", 800, 106, a=kp, mid=True)
+        g.text("Tesseract 5.5.5  /dev/ocr.json", px + 40, py + 112, 24, "rule", mono=True, a=kp, mid=True)
+        lines = [("LOT K7Q2291", 89, "matches batch", 13.3), ("EXP 2027-08", 93, "matches batch", 13.65),
+                 ("SN 335431-3", 68, "check digit ok", 14.0)]
+        for i, (txt, conf, chk, tc) in enumerate(lines):
+            t0 = 11.7 + i * 0.44
+            n = int(len(txt) * clamp((t - t0) / 0.45))
+            y = py + 205 + i * 92
+            if n > 0:
+                g.text(txt[:n], px + 40, y, 38, "label", 700, mono=True, mid=True)
+            kc = eo(p(t, t0 + 0.4, 0.4))
+            g.rect(px + 330, y - 6, 100, 12, "ink2", kc, 6)
+            g.rect(px + 330, y - 6, 100 * conf / 100 * kc, 12, "caution" if conf < 80 else "rule", kc, 6)
+            g.text(f"{conf}", px + 442, y, 22, "rule", 600, mono=True, a=kc, mid=True)
+            kk = back(p(t, tc, 0.4))
+            if kk > 0.01:
+                g.circle(px + 508, y, 17 * kk, "ok")
+                g.line([(px + 500, y), (px + 506, y + 6), (px + 517, y - 6)], "white", 4, kk)
+                g.text(chk, px + 534, y, 24, "label", 500, a=eo(p(t, tc + 0.1, 0.3)), mid=True)
+        kpass = back(p(t, 14.55, 0.5))
+        if kpass > 0.01:
+            g.rect(px + 40, py + 420, pw - 80, 80, "ok", kpass, 8)
+            g.text("PASS", px + pw / 2, py + 460, 52, "white", 800, 110, anchor="m", mid=True, sc=kpass)
+        # cross-compile strip
+        kband = eo(p(t, 11.45, 0.4))
+        if kband > 0:
+            g.rect(0, 800, W, 190, "belt", 0.97 * kband)
+            g.text("Cross-compiled with the QNX toolchain", 80, 845, 26, "rule", 600, a=kband, mid=True)
+            items = [("Tesseract 5.5.5", 11.55, "panel"), ("Leptonica 1.87.0", 13.15, "panel"),
+                     ("libpng 1.6.47", 13.3, "panel"), ("zlib 1.3.1", 13.45, "panel"),
+                     ("->", 14.35, None), ("qcc, SDP 8.0", 14.4, "caution"), ("->", 14.95, None),
+                     ("x86_64", 15.0, "label"), ("aarch64", 15.15, "label")]
+            x = 80
+            for s_, t0, bg in items:
+                ki = eo(p(t, t0, 0.35))
+                if bg is None:
+                    if ki > 0:
+                        g.line([(x, 925), (x + 44 * ki, 925)], "rule", 4, ki)
+                        g.poly([(x + 52 * ki, 925), (x + 40 * ki, 916), (x + 40 * ki, 934)], "rule", ki)
+                    x += 70
+                    continue
+                w_, h_ = pill(g, x, 925 + (1 - ki) * 16, s_, 30, bg=bg, fg="ink", a=ki, accent=None, wght=650)
+                x += tw(s_, 30, 650) + 30 * 0.62 * 2 + 20
 
     def fixes(self, g, t):
-        g.fill("ground")
+        fr = self.clips["dash"].frame(self.m["dash"].get("calm", 90.4) + (t - 16.05))
+        g.put(fr, (0, 0, W, H), (0, 0, W, H))
+        g.fill("ground", 0.84)
         cards = [
             (16.05, "ban", ["Skip test runs", "when cross-compiling"],
              ["- try_run(LEPT_TIFF ...)", "+ if(CMAKE_CROSSCOMPILING)", "+   skip the run test"]),
@@ -939,7 +1011,7 @@ class Video:
     def hardpart(self, g, t):
         g.fill("ground")
         kicker(g, t, 90.95, "The hard part")
-        x0, x1 = 420, 1800
+        x0, x1 = 520, 1800
         speed = 230
         # OCR lane
         k1 = eo(p(t, 92.3, 0.5))
@@ -1248,6 +1320,14 @@ class Video:
             g2.cx.paint_with_alpha(eio((t - a) / XF))
             g.cx.set_source_surface(g2.surf, 0, 0)
             g.cx.paint()
+        for a0, b0, txt in self.cues:
+            if a0 - 0.1 <= t < b0 + 0.1:
+                k = min(clamp((t - a0 + 0.1) / 0.12), clamp((b0 + 0.1 - t) / 0.12))
+                size = 36
+                wdt = tw(txt, size, 600)
+                g.rect(W / 2 - wdt / 2 - 22, 1020 - 32, wdt + 44, 64, "ink", 0.82 * k, 8)
+                g.text(txt, W / 2, 1020, size, "white", 600, anchor="m", a=k, mid=True)
+                break
         g.surf.flush()
 
 
@@ -1267,9 +1347,10 @@ def main():
     ap.add_argument("--from", dest="t0", type=float, default=0.0)
     ap.add_argument("--to", dest="t1", type=float, default=DUR)
     ap.add_argument("--crf", default="16")
+    ap.add_argument("--captions", help="burn in an .srt, e.g. video/captions.srt")
     a = ap.parse_args()
     _wrap_colors()
-    v = Video(a.footage, a.oss)
+    v = Video(a.footage, a.oss, a.captions)
     g, g2 = G(), G()
     if a.stills:
         os.makedirs(a.out, exist_ok=True)
