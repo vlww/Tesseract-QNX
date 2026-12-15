@@ -788,7 +788,7 @@ class Video:
         fr = self.clips["console"].frame(src_t)
         k = eo(p(t, 30.0, 0.5))
         # the photo
-        px, py, pw = 70, 170, 900
+        px, py, pw = 70, 200, 900
         ph = pw * 853 / 1280
         sc = pw / 1280
         z = eio(p(t, 30.2, 0.9))
@@ -816,10 +816,11 @@ class Video:
             bx, by = X(cx0 + x), Y(cy0 + y)
             g.stroke_rect(bx - 4, by - 4, w * sc + 8, h * sc + 8, "caution", 3, kb, 3)
             g.rect(bx - 4, by - 4, w * sc + 8, h * sc + 8, "caution", 0.12 * kb, 3)
-            pill(g, bx + w * sc + 8, by - 2, str(conf), 18, a=kb, accent=None, wght=700)
+            if s_ != "KEEP":
+                pill(g, bx + w * sc + 8, by - 2, str(conf), 18, a=kb, accent=None, wght=700)
         pill(g, px, py + ph + 40, "Real photo, read by Tesseract on QNX", 26, a=eo(p(t, 30.6, 0.4)))
         # QNX console
-        window(g, fr, (0, 0, 1500, 844), (1010 + (1 - k) * 60, 250, 850, 478), k, "QNX 8.0 console")
+        window(g, fr, (0, 0, 1500, 844), (1010 + (1 - k) * 60, 290, 850, 478), k, "QNX 8.0 console")
 
     # ---------------------------------------------------------------- S3 --
     def why(self, g, t):
