@@ -1174,7 +1174,7 @@ class Video:
         g.line([(90 + 780 * sc + 10, 493), (640 - 20, 493)], "caution", 6, ka)
         g.poly([(632, 493), (606, 478), (606, 508)], "caution", ka)
         pill(g, 90, 300, "Image in", 38, a=ka)
-        pill(g, 1000, 352, "Text out", 38, a=eo(p(t, 157.9, 0.4)))
+        pill(g, 930, 440, "Text out", 38, a=eo(p(t, 158.3, 0.4)))
 
     # ---------------------------------------------------------------- S8 --
     def tests(self, g, t):
@@ -1266,7 +1266,7 @@ def main():
     ap.add_argument("--stills", help="comma separated times; writes PNGs into --out (a directory)")
     ap.add_argument("--from", dest="t0", type=float, default=0.0)
     ap.add_argument("--to", dest="t1", type=float, default=DUR)
-    ap.add_argument("--crf", default="18")
+    ap.add_argument("--crf", default="16")
     a = ap.parse_args()
     _wrap_colors()
     v = Video(a.footage, a.oss)
