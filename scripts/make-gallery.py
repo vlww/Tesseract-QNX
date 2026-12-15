@@ -26,24 +26,78 @@ def canvas(w, h):
     return g
 
 
-def thumb(out, w=1800, h=1200, phase=0.31):
+def carton(g, x, base, w=170, h=128, mark="ok", tilt=0.0, label=True):
+    """A carton standing on y=base, centred on x."""
+    cx = g.cx
+    cx.save()
+    cx.translate(x, base)
+    cx.rotate(tilt)
+    g.rect(-w / 2, -h, w, h, "kraft", 1, 4)
+    g.rect(-w / 2, -h, w, 12, "ink", 0.13, 0)
+    g.rect(-3, -h, 6, 34, "ink", 0.10)                       # tape
+    if label:
+        lw, lh = w * 0.62, h * 0.42
+        g.rect(-lw / 2, -h * 0.62, lw, lh, "label", 1, 3)
+        yy = -h * 0.62 + lh / 2
+        if mark == "ok":
+            g.line([(-14, yy), (-4, yy + 10), (16, yy - 10)], "ink", 6)
+        elif mark == "bad":
+            g.line([(-12, yy - 12), (12, yy + 12)], "alarm", 6)
+            g.line([(12, yy - 12), (-12, yy + 12)], "alarm", 6)
+        else:
+            for k in range(3):
+                g.rect(-lw / 2 + 14, -h * 0.62 + 12 + k * 14, lw * (0.7 - k * 0.15), 6, "ink2", 0.8)
+    cx.restore()
+
+
+def thumb(out, w=1800, h=1200, **_):
     g = canvas(w, h)
     g.fill("ground")
-    # the line, big, along the bottom
-    mv.banners.draw_line(g, phase, -40, w + 40, 1015, 470, 1290, "gggbggbg", 6.0, k=2.6)
-    # title
-    x, size = 120, 250
-    l1, l2 = "Tesseract", "for QNX"
-    b1, b2 = 330, 590
-    g.text(l1, x, b1, size, "ink", 800, 110)
-    g.text(l2, x, b2, size, "ink", 800, 110)
-    f = mv.pfont(size, 800, 110)
-    top = b1 + f.getbbox("T", anchor="ls")[1]
-    right = x + max(f.getlength(l1), f.getlength(l2))
-    pad, L = 34, 70
-    bx0, by0, bx1, by1 = x - pad, top - pad, right + pad, b2 + pad
+    floor, belt = 1150, 900
+    # ---- camera gantry, standing on the floor
+    camx = 560
+    g.rect(camx - 190, 630, 18, floor - 630, "ink")
+    g.rect(camx - 226, floor - 12, 90, 12, "ink")
+    g.rect(camx - 190, 630, 230, 18, "ink")
+    g.rect(camx - 42, 620, 84, 62, "ink", 1, 6)
+    g.rect(camx - 20, 682, 40, 14, "ink")
+    # light onto the carton below
+    g.poly([(camx - 18, 696), (camx + 18, 696), (camx + 112, belt - 4), (camx - 112, belt - 4)], "label", 0.55)
+    # ---- the line
+    g.rect(0, floor, w, h - floor, "rule", 0.55)
+    for x in range(110, w, 330):                                   # legs and feet
+        g.rect(x - 9, belt + 70, 18, floor - belt - 70, "ink2")
+        g.rect(x - 26, floor - 10, 52, 10, "ink2")
+    g.rect(0, belt + 52, w, 22, "ink2")                            # side rail
+    for x in range(10, w + 40, 44):                                 # rollers
+        g.circle(x, belt + 30, 15, "belt")
+        g.circle(x, belt + 30, 5, "rule")
+    g.rect(0, belt, w, 16, "belt")                                  # belt
+    # ---- cartons
+    xs = [camx - 360, camx, camx + 360, camx + 720, camx + 1080, camx + 1440]
+    marks = ["plain", "plain", "ok", "bad", "ok", "ok"]
+    for x, m in zip(xs, marks):
+        carton(g, x, belt, mark=m)
+    # OCR brackets on the label under the camera
+    lw, lh = 170 * 0.62, 128 * 0.42
+    bx0, by0 = camx - lw / 2 - 10, belt - 128 * 0.62 - 10
+    bx1, by1 = camx + lw / 2 + 10, belt - 128 * 0.62 + lh + 10
     for cx_, cy_, dx, dy in ((bx0, by0, 1, 1), (bx1, by0, -1, 1), (bx0, by1, 1, -1), (bx1, by1, -1, -1)):
-        g.line([(cx_ + dx * L, cy_), (cx_, cy_), (cx_, cy_ + dy * L)], "caution", 9)
+        g.line([(cx_ + dx * 18, cy_), (cx_, cy_), (cx_, cy_ + dy * 18)], "caution", 5)
+    g.rect(bx0 - 6, (by0 + by1) / 2 - 2, bx1 - bx0 + 12, 4, "caution")    # scan line
+    # ---- title, centred
+    size = 220
+    l1, l2 = "Tesseract", "for QNX"
+    f = mv.pfont(size, 800, 110)
+    b1, b2 = 290, 520
+    g.text(l1, w / 2, b1, size, "ink", 800, 110, anchor="m")
+    g.text(l2, w / 2, b2, size, "ink", 800, 110, anchor="m")
+    top = b1 + f.getbbox("T", anchor="ls")[1]
+    half = max(f.getlength(l1), f.getlength(l2)) / 2
+    pad, L = 44, 80
+    bx0, by0, bx1, by1 = w / 2 - half - pad, top - pad, w / 2 + half + pad, b2 + pad
+    for cx_, cy_, dx, dy in ((bx0, by0, 1, 1), (bx1, by0, -1, 1), (bx0, by1, 1, -1), (bx1, by1, -1, -1)):
+        g.line([(cx_ + dx * L, cy_), (cx_, cy_), (cx_, cy_ + dy * L)], "caution", 10)
     g.surf.write_to_png(out)
 
 
@@ -86,6 +140,6 @@ def gallery(src, out):
 
 if __name__ == "__main__":
     if sys.argv[1] == "thumb":
-        thumb(sys.argv[2], phase=float(sys.argv[3]) if len(sys.argv) > 3 else 0.31)
+        thumb(sys.argv[2])
     else:
         gallery(sys.argv[2], sys.argv[3])
