@@ -115,13 +115,16 @@ class Scene:
             self.page.wait_for_timeout(100)
 
     def stop(self):
+        t_end = time.time()
         self.cdp.send("Page.stopScreencast")
         self.page.wait_for_timeout(300)
         self.ctx.close()
-        # concat list with each frame shown until the next one arrives
+        # concat list with each frame shown until the next one arrives; a page
+        # that stops changing sends no frames, so the last one lasts to the end
+        last = max(self.frames[-1][0] + 0.1, self.frames[-1][0] + (t_end - self.frames[-1][0]))
         lst = os.path.join(self.dir, "frames.txt")
         with open(lst, "w") as f:
-            for (t, p), nxt in zip(self.frames, self.frames[1:] + [(self.frames[-1][0] + 0.5, None)]):
+            for (t, p), nxt in zip(self.frames, self.frames[1:] + [(last, None)]):
                 f.write(f"file '{p}'\nduration {max(0.001, nxt[0] - t):.4f}\n")
             f.write(f"file '{self.frames[-1][1]}'\n")
         return self
@@ -175,8 +178,9 @@ def main():
     print("QNX at", ip, flush=True)
     # QNX console: known directory, clean screen
     sh("tmux send-keys -t qnx '' Enter 'cd /data/tesseract-qnx' Enter 'clear' Enter")
+    sh("tmux set -t qnx status off")
     ttyd = subprocess.Popen(["ttyd", "-W", "-p", "7681", "-i", "lo",
-                             "-t", "fontSize=30", "-t", "fontFamily=DejaVu Sans Mono",
+                             "-t", "fontSize=36", "-t", "fontFamily=DejaVu Sans Mono",
                              "-t", 'theme={"background":"#2e3431","foreground":"#e2e4df","cursor":"#d99c17"}',
                              "tmux", "attach", "-t", "qnx"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     for _ in range(20):
@@ -294,6 +298,7 @@ def main():
             b.close()
     finally:
         ttyd.terminate()
+        sh("tmux set -t qnx status on", check=False)
 
     lst = os.path.join(OUT, "segments.txt")
     with open(lst, "w") as f:
