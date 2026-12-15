@@ -535,12 +535,6 @@ class Video:
         g.cx.restore()
         f = pfont(size, wght, wdth)
         cap_y = base + f.getbbox("H", anchor="ls")[1]
-        xh_y = base + f.getbbox("x", anchor="ls")[1]
-        gx0, gx1 = x0 - 70, x0 + adv + 70
-        gk = 1 - eo(p(t, 2.6, 0.6))
-        for y, name in ((cap_y, "cap height"), (xh_y, "x-height"), (base, "baseline")):
-            g.line([(gx0, y), (max(gx0, min(beam + 30, gx1)), y)], "caution", 2, 0.9 * gk * eo(p(t, 0.2, 0.2)))
-            g.text(name, gx1 + 14, y, 20, "ink2", mono=True, a=gk * eo(p(t, 1.35, 0.3)), mid=True)
         kb = eo(p(t, 1.45, 0.45))
         if kb > 0:
             pad, L = 26, 46
