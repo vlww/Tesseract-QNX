@@ -775,30 +775,49 @@ class Video:
         src = (0, 0, lerp(1920, 1400, z), lerp(1080, 788, z))
         window(g, fr, src, (130, 90, 1660, 934), 1, "github.com/tesseract-ocr/tesseract/pull/4802")
 
+    # photo: "Caution forklift traffic" sign, Sakonnet Vineyards (public domain, Wikimedia Commons)
+    PHOTO = os.path.join(VID, "photos", "forklift_sign.jpg")
+    CROP = (344, 254, 576, 560)          # region handed to Tesseract, in photo pixels
+    SIGN_WORDS = []                      # (x, y, w, h, conf, text) in crop pixels, from QNX
+
     def console(self, g, t):
         g.fill("ground")
         m = self.m["console"]
         src_t = tmap(t, [(30.0, m["cmd"] - 0.2), (31.0, m["enter"] + 0.1), (32.1, m["out"]), (33.0, m["out"] + 0.9)])
         fr = self.clips["console"].frame(src_t)
         k = eo(p(t, 30.0, 0.5))
-        wx, wy, ww, wh = 120, 100, 1680, 945
-        window(g, fr, (0, 0, W, H), (wx, wy + (1 - k) * 40, ww, wh), k, "QNX 8.0 console")
-        # the sign it reads, as an inset
-        sw_, sh_ = 1000, 520
-        dw = 620
-        dh = dw * sh_ / sw_
-        sx, sy = wx + ww - dw - 50, wy + wh - dh - 50
-        ks = eo(p(t, 30.3, 0.5))
-        g.shadow(sx, sy, dw, dh, 4, ks)
-        g.put(image(SIGN), (0, 0, sw_, sh_), (sx, sy + (1 - ks) * 30, dw, dh), ks, 4)
-        u = p(t, 31.0, 1.0)
-        sc = dw / sw_
-        scanbeam(g, sx - 10, sx + dw + 10, sy - 16, sy + dh + 16, u, ks)
-        boxes = [(60, 72, 545, 160), (60, 188, 690, 248), (60, 268, 575, 322), (60, 335, 585, 390)]
-        beam = sx + dw * eio(u) if u < 1 else sx + dw + 99
-        for bx0, by0, bx1, by1 in boxes:
-            kb = clamp((beam - (sx + bx1 * sc)) / 60) if u > 0 else 0
-            obox(g, sx + bx0 * sc - 4, sy + by0 * sc - 4, (bx1 - bx0) * sc + 8, (by1 - by0) * sc + 8, kb * ks)
+        # the photo
+        px, py, pw = 70, 170, 900
+        ph = pw * 853 / 1280
+        sc = pw / 1280
+        z = eio(p(t, 30.2, 0.9))
+        src = tuple(lerp(a_, b_, z) for a_, b_ in zip((0, 0, 1280, 853), (213, 180, 690, 460)))
+        sc = pw / src[2]
+        g.shadow(px, py, pw, ph, 6, k)
+        if os.path.exists(self.PHOTO):
+            g.put(image(self.PHOTO), src, (px - (1 - k) * 60, py, pw, ph), k, 6)
+        else:
+            g.rect(px, py, pw, ph, "kraft", k, 6)
+        X = lambda v: px + (v - src[0]) * sc
+        Y = lambda v: py + (v - src[1]) * sc
+        cx0, cy0, cx1, cy1 = self.CROP
+        kr = eo(p(t, 30.9, 0.4))
+        if kr > 0:
+            g.stroke_rect(X(cx0) - 4, Y(cy0) - 4, (cx1 - cx0) * sc + 8, (cy1 - cy0) * sc + 8, "caution", 4, kr, 4)
+            pill(g, X(cx0) - 4, Y(cy0) - 28, "region of interest", 20, bg="caution", fg="ink", a=kr,
+                 accent=None, wght=700)
+        u = p(t, 31.1, 0.9)
+        scanbeam(g, X(cx0), X(cx1), Y(cy0) - 10, Y(cy1) + 10, u, kr)
+        for i, (x, y, w, h, conf, s_) in enumerate(self.SIGN_WORDS):
+            kb = eo(p(t, 31.6 + i * 0.18, 0.25))
+            if kb <= 0:
+                continue
+            bx, by = X(cx0 + x), Y(cy0 + y)
+            g.stroke_rect(bx - 4, by - 4, w * sc + 8, h * sc + 8, "caution", 3, kb, 3)
+            g.rect(bx - 4, by - 4, w * sc + 8, h * sc + 8, "caution", 0.12 * kb, 3)
+        pill(g, px, py + ph + 40, "Real photo, read by Tesseract on QNX", 26, a=eo(p(t, 30.6, 0.4)))
+        # QNX console
+        window(g, fr, (0, 0, 1500, 844), (1010 + (1 - k) * 60, 250, 850, 478), k, "QNX 8.0 console")
 
     # ---------------------------------------------------------------- S3 --
     def why(self, g, t):
