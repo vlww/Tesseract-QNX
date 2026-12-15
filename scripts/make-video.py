@@ -1277,6 +1277,15 @@ def main():
             t = float(s)
             v.frame(t, g, g2)
             g.surf.write_to_png(os.path.join(a.out, f"t{t:07.2f}.png"))
+        ts = [float(x) for x in a.stills.split(",")]
+        for k in range(0, len(ts), 9):
+            sheet = Image.new("RGB", (1920, 1080), "white")
+            d = ImageDraw.Draw(sheet)
+            for i, t in enumerate(ts[k:k + 9]):
+                im = Image.open(os.path.join(a.out, f"t{t:07.2f}.png")).convert("RGB").resize((640, 360))
+                sheet.paste(im, ((i % 3) * 640, (i // 3) * 360))
+                d.text(((i % 3) * 640 + 6, (i // 3) * 360 + 4), f"{t:.2f}", fill="red")
+            sheet.save(os.path.join(a.out, f"sheet{k // 9}.png"))
         return
     n0, n1 = int(round(a.t0 * FPS)), int(round(a.t1 * FPS))
     cmd = ["ffmpeg", "-loglevel", "error", "-y", "-f", "rawvideo", "-pix_fmt", "bgra", "-s", f"{W}x{H}",
