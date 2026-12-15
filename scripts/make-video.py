@@ -778,7 +778,8 @@ class Video:
     # photo: "Caution forklift traffic" sign, Sakonnet Vineyards (public domain, Wikimedia Commons)
     PHOTO = os.path.join(VID, "photos", "forklift_sign.jpg")
     CROP = (344, 254, 576, 560)          # region handed to Tesseract, in photo pixels
-    SIGN_WORDS = []                      # (x, y, w, h, conf, text) in crop pixels, from QNX
+    SIGN_WORDS = [(12, 24, 209, 59, 96, "CAUTION"), (53, 129, 127, 38, 96, "FORKLIFT"),   # Tesseract TSV on QNX
+                  (61, 176, 109, 38, 96, "TRAFFIC"), (58, 231, 49, 26, 93, "KEEP"), (115, 231, 60, 26, 93, "CLEAR")]
 
     def console(self, g, t):
         g.fill("ground")
@@ -815,6 +816,7 @@ class Video:
             bx, by = X(cx0 + x), Y(cy0 + y)
             g.stroke_rect(bx - 4, by - 4, w * sc + 8, h * sc + 8, "caution", 3, kb, 3)
             g.rect(bx - 4, by - 4, w * sc + 8, h * sc + 8, "caution", 0.12 * kb, 3)
+            pill(g, bx + w * sc + 8, by - 2, str(conf), 18, a=kb, accent=None, wght=700)
         pill(g, px, py + ph + 40, "Real photo, read by Tesseract on QNX", 26, a=eo(p(t, 30.6, 0.4)))
         # QNX console
         window(g, fr, (0, 0, 1500, 844), (1010 + (1 - k) * 60, 250, 850, 478), k, "QNX 8.0 console")
