@@ -644,7 +644,6 @@ class Video:
         kr = eo(p(t, 9.95, 0.4))
         if kr > 0:
             g.stroke_rect(X(rx0), Y(ry0), (rx1 - rx0) * sc * kr, (ry1 - ry0) * sc, "caution", 3, kr, 4)
-            pill(g, X(rx1) + 4, Y(ry0) - 2, "ROI", 18, bg="caution", fg="ink", a=kr, accent=None, anchor="r", wght=700)
         # binarize the region, left to right
         u = eio(p(t, 10.55, 0.8))
         if u > 0:
@@ -656,6 +655,8 @@ class Video:
             if u < 1:
                 xx = X(rx0) + (rx1 - rx0) * sc * u
                 g.rect(xx - 3, Y(ry0), 6, (ry1 - ry0) * sc, "caution", 1)
+        if kr > 0:
+            pill(g, X(rx1) + 3, Y(ry0) - 18, "ROI", 18, bg="caution", fg="ink", a=kr, accent=None, anchor="r", wght=700)
         # word boxes with confidence
         for i, (x, y, w, h, conf, s) in enumerate(self.OCR):
             kb = eo(p(t, 11.45 + i * 0.22, 0.25))
@@ -689,8 +690,8 @@ class Video:
                 g.text(chk, px + 534, y, 24, "label", 500, a=eo(p(t, tc + 0.1, 0.3)), mid=True)
         kpass = back(p(t, 14.55, 0.5))
         if kpass > 0.01:
-            g.rect(px + 40, py + 420, pw - 80, 80, "ok", kpass, 8)
-            g.text("PASS", px + pw / 2, py + 460, 52, "white", 800, 110, anchor="m", mid=True, sc=kpass)
+            g.rect(px + 40, py + 438, pw - 80, 70, "ok", kpass, 8)
+            g.text("PASS", px + pw / 2, py + 473, 48, "white", 800, 110, anchor="m", mid=True, sc=kpass)
         # cross-compile strip
         kband = eo(p(t, 11.45, 0.4))
         if kband > 0:
