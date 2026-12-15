@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>linecheck, Tesseract for QNX</title>
+<meta name="description" content="Try the linecheck packaging-line dashboard from Tesseract for QNX, simulated in your browser.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..800&display=swap" rel="stylesheet">
+<style>
+  /* Grey machine-panel palette in the spirit of ISA-101 operator screens:
+     the normal state is quiet, colour is spent only on what needs attention. */
+  :root {
+    --ground: #d3d6d0;
+    --panel: #e2e4df;
+    --ink: #1e2321;
+    --ink2: #555c57;
+    --rule: #aab0a8;
+    --belt: #2e3431;
+    --kraft: #bfa27a;
+    --alarm: #c42d24;
+    --caution: #d99c17;
+    --font: "Archivo", "Helvetica Neue", Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--ground); color: var(--ink); }
+  body {
+    font: 400 14px/1.4 var(--font); font-variant-numeric: tabular-nums;
+    height: 100vh; min-height: 640px; min-width: 1100px;
+    display: grid; grid-template-rows: auto minmax(200px, 1fr) auto;
+  }
+  button, input { font: inherit; color: inherit; }
+
+  .bar { display: flex; align-items: baseline; gap: 36px; padding: 14px 28px 0; }
+  .mark { font-size: 22px; font-weight: 800; font-stretch: 125%; letter-spacing: -.01em; }
+  .batch { display: flex; gap: 22px; font-weight: 600; }
+  .batch span { color: var(--ink2); font-weight: 400; margin-right: 6px; }
+  .sys { margin-left: auto; color: var(--ink2); font-size: 13px; display: flex; gap: 18px; }
+
+  #line { display: block; width: 100%; height: 100%; min-height: 0; }
+
+  .deck { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr) minmax(0, 1fr); gap: 2px; background: var(--rule); border-top: 2px solid var(--ink); }
+  .deck > section { background: var(--panel); padding: 18px 24px; min-width: 0; display: flex; flex-direction: column; }
+
+  #cam { display: block; width: 100%; aspect-ratio: 820 / 440; max-height: 36vh; object-fit: contain; background: var(--belt); }
+  .budget { margin-top: 10px; height: 4px; background: var(--rule); position: relative; }
+  .budget div { position: absolute; inset: 0 auto 0 0; width: 0; background: var(--ink); transition: width .25s; }
+  .budget.late div { background: var(--alarm); }
+  .budget-l { display: flex; justify-content: space-between; margin-top: 5px; font-size: 13px; color: var(--ink2); }
+  .rate { display: flex; align-items: center; gap: 12px; margin-top: auto; padding-top: 14px; font-size: 13px; color: var(--ink2); }
+  .rate input { flex: 1; accent-color: var(--ink); }
+  .rate output { color: var(--ink); font-weight: 600; min-width: 58px; }
+
+  .fields { display: grid; grid-template-columns: 34px 1fr; column-gap: 14px; align-items: baseline; margin: 0; }
+  .fields dt { color: var(--ink2); font-size: 13px; }
+  .fields dd { margin: 0; font-size: 30px; line-height: 1.25; font-weight: 600; font-stretch: 75%; letter-spacing: .01em; }
+  .fields dd.bad { color: var(--alarm); }
+  .verdict { margin: 14px 0 2px; font-size: 64px; line-height: 1; font-weight: 800; font-stretch: 62%; letter-spacing: .02em; color: var(--rule); }
+  .verdict.pass { color: var(--ink); }
+  .verdict.reject { color: var(--alarm); }
+  .why { min-height: 20px; color: var(--alarm); }
+
+  #log { list-style: none; margin: auto 0 0; padding: 12px 0 0; font-size: 13px; color: var(--ink2); }
+  #log li { display: grid; grid-template-columns: 44px 1fr; gap: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #log li.reject span:last-child, #log li.escape { color: var(--alarm); }
+  #log li.missed span:last-child { color: var(--caution); }
+  #log li.note { display: block; color: var(--ink); }
+
+  .gate-top { display: flex; align-items: baseline; gap: 22px; font-size: 13px; color: var(--ink2); }
+  .gate-top b { color: var(--ink); font-weight: 600; font-size: 15px; margin-left: 5px; }
+  .gate-top .hot b { color: var(--alarm); }
+  #lat { display: block; width: 100%; height: 92px; margin: 8px 0 12px; }
+
+  .ladder { position: relative; height: 180px; }
+  .rung { position: absolute; left: 0; right: 0; height: 26px; display: grid; grid-template-columns: 34px 1fr auto; align-items: center; gap: 10px; padding-right: 8px; transition: top .45s cubic-bezier(.3, .7, .2, 1); }
+  .rung .p { text-align: right; font-weight: 700; font-stretch: 75%; font-size: 16px; }
+  .rung .s { font-size: 13px; }
+  .rung.gate { background: var(--ink); color: var(--panel); }
+  .rung.ext, .rung.load { color: var(--ink2); }
+  .rung.load.on { background: var(--caution); color: var(--ink); }
+  .rung.load.bug { background: var(--alarm); color: #fff; }
+
+  .modes { display: grid; grid-template-columns: repeat(3, 1fr); margin-top: auto; border: 1.5px solid var(--ink); }
+  .modes button { background: transparent; border: 0; border-left: 1.5px solid var(--ink); padding: 9px 6px; cursor: pointer; font-weight: 600; font-size: 13px; }
+  .modes button:first-child { border-left: 0; }
+  .modes button:hover { background: var(--ground); }
+  .modes button[aria-pressed="true"] { background: var(--ink); color: var(--panel); }
+  .modes button.danger[aria-pressed="true"] { background: var(--alarm); color: #fff; }
+  .plain { background: transparent; border: 1.5px solid var(--ink); padding: 4px 10px; cursor: pointer; font-weight: 600; }
+  button:focus-visible, input:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+  .offline { position: fixed; inset: auto 0 0 0; padding: 10px 28px; background: var(--alarm); color: #fff; font-weight: 600; display: none; }
+  @media (max-width: 1100px) {
+    body { min-width: 0; height: auto; grid-template-rows: auto 300px auto; }
+    .deck { grid-template-columns: 1fr; }
+  }
+  .simnote { margin-left: 18px; padding: 3px 10px; border-left: 4px solid var(--caution); background: var(--panel); color: var(--ink2); font-size: 12px; text-decoration: none; white-space: nowrap; }
+  .simnote:hover { color: var(--ink); }
+</style>
+</head>
+<body>
+<header class="bar">
+  <div class="mark">linecheck</div>
+  <div class="batch" id="batch"></div>
+  <div class="sys" id="sys"></div>
+  <a class="simnote" href="https://github.com/vlww/Tesseract-QNX">Browser simulation. The real line runs on QNX 8.0</a>
+</header>
+
+<canvas id="line" aria-label="Conveyor: camera, then reject gate"></canvas>
+
+<div class="deck">
+  <section>
+    <canvas id="cam" width="820" height="440" aria-label="Last label read"></canvas>
+    <div class="budget" id="budget"><div></div></div>
+    <div class="budget-l"><span id="ocrMs"></span><span id="deadline"></span></div>
+    <div class="rate">
+      <input type="range" id="speed" min="200" max="3000" step="50" value="1500" aria-label="Time between cartons">
+      <output id="speedTxt">1500 ms</output>
+      <button class="plain" id="reset">Reset</button>
+    </div>
+  </section>
+
+  <section>
+    <dl class="fields">
+      <dt>Lot</dt><dd id="vLot">–</dd>
+      <dt>Exp</dt><dd id="vExp">–</dd>
+      <dt>SN</dt><dd id="vSn">–</dd>
+    </dl>
+    <div class="verdict" id="verdict">–</div>
+    <div class="why" id="why"></div>
+    <ul id="log"></ul>
+  </section>
+
+  <section>
+    <div class="gate-top">
+      <span id="nNow">Gate delay<b>–</b></span>
+      <span id="nMax">max<b>–</b></span>
+      <span id="nLate">late<b>0</b></span>
+    </div>
+    <canvas id="lat" aria-label="Gate wake-up delay, last minute"></canvas>
+    <div class="ladder" id="ladder"></div>
+    <div class="modes" role="group" aria-label="CPU load">
+      <button id="m0" aria-pressed="true">Normal</button>
+      <button id="m1">Load below gate</button>
+      <button id="m2" class="danger">Load above gate</button>
+    </div>
+  </section>
+</div>
+<div class="offline" id="offline">Disconnected. Retrying.</div>
+
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const css = getComputedStyle(document.documentElement);
+const FONT = css.getPropertyValue("--font");
+const C = Object.fromEntries(["ground", "panel", "ink", "ink2", "rule", "belt", "kraft", "alarm", "caution"]
+  .map((k) => [k, css.getPropertyValue("--" + k).trim()]));
+const state = {
+  hello: null, parts: new Map(), images: new Map(), current: null, lat: [],
+  stress: 0, period: 1500, transit: 3500, stats: null, flashAt: -1e9,
+};
+
+// ---------------------------------------------------------------- events --
+function connect() { SIM.start(); }
+function handle(e) {
+  if (e.type === "hello") onHello(e);
+  else if (e.type === "part") onPart(e);
+  else if (e.type === "ocr") onOcr(e);
+  else if (e.type === "gate") onGate(e);
+  else if (e.type === "stats") onStats(e);
+  else if (e.type === "note") note(e.msg);
+}
+
+function onHello(h) {
+  state.hello = h; state.period = h.period_ms; state.transit = h.transit_ms;
+  $("batch").innerHTML = `<div>${h.batch.product}</div><div><span>Lot</span>${h.batch.lot}</div><div><span>Exp</span>${h.batch.exp}</div>`;
+  const sys = h.system.replace(/ x86pc| aarch64le/, "");
+  $("sys").innerHTML = `<span>${sys}</span><span>Tesseract ${h.tesseract.split("-")[0]}</span>` + (h.rt ? "" : "<span>no RT priorities</span>");
+  $("deadline").textContent = `${h.transit_ms} ms`;
+  $("speed").value = h.period_ms; $("speedTxt").textContent = `${h.period_ms} ms`;
+  buildLadder();
+}
+
+function img(name) {
+  if (!state.images.has(name)) {
+    const i = new Image(); i.src = `labels/${name}`; i.onload = drawCam; state.images.set(name, i);
+  }
+  return state.images.get(name);
+}
+
+function onPart(e) {
+  img(e.label);
+  state.parts.set(e.id, { id: e.id, born: performance.now(), status: "pending" });
+  state.flashAt = performance.now();
+  for (const id of state.parts.keys()) if (id < e.id - 40) state.parts.delete(id);
+}
+
+function onOcr(e) {
+  const p = state.parts.get(e.id);
+  if (p && p.status === "pending") p.status = e.verdict === "PASS" ? "good" : "bad";
+  state.current = e;
+  showRead(e);
+  drawCam();
+}
+
+function onGate(e) {
+  const p = state.parts.get(e.id);
+  if (p) { p.status = e.action === "REJECT" ? "reject" : e.action === "MISSED" ? "missed" : "pass"; p.gateAt = performance.now(); }
+  if (e.action === "PASS" && e.correct) return; // only exceptions go in the log
+  const li = document.createElement("li");
+  li.className = e.action === "REJECT" ? "reject" : e.action === "MISSED" ? "missed" : "";
+  let why = /no verdict/.test(e.why || "") ? "No read in time, rejected" : shortWhy(e.why || "");
+  if (!e.correct && e.action !== "REJECT") { li.className = "escape"; why = "Bad carton shipped"; }
+  else if (!e.correct && !/no verdict/.test(e.why || "")) why += " (was good)";
+  li.innerHTML = `<span>${e.id}</span><span></span>`;
+  li.lastChild.textContent = why;
+  addLog(li);
+}
+
+function note(msg) {
+  const li = document.createElement("li"); li.className = "note";
+  li.textContent = msg === "stress: off" ? "Load off"
+    : /PRIORITY BUG/.test(msg) ? "Load above the gate for 3 s"
+    : /below the gate/.test(msg) ? "Load below the gate"
+    : msg;
+  addLog(li);
+}
+function addLog(li) { const l = $("log"); l.prepend(li); while (l.children.length > 4) l.lastChild.remove(); }
+
+function onStats(s) {
+  state.stats = s; state.stress = s.stress; state.period = s.period_ms;
+  state.lat.push(s.late_win_max_us); if (state.lat.length > 240) state.lat.shift();
+  $("nNow").innerHTML = `Gate delay<b>${fmtT(s.late_win_max_us)}</b>`;
+  $("nMax").innerHTML = `max<b>${fmtT(s.late_max_us)}</b>`;
+  $("nLate").innerHTML = `late<b>${s.gate_misses}</b>`;
+  $("nLate").classList.toggle("hot", s.gate_misses > 0);
+  $("nNow").classList.toggle("hot", state.hello && s.late_win_max_us > state.hello.tick_us);
+  ["m0", "m1", "m2"].forEach((b, i) => $(b).setAttribute("aria-pressed", String(s.stress === i)));
+  placeLadder();
+  drawLat();
+}
+
+const fmtT = (us) => us >= 1e6 ? `${(us / 1e6).toFixed(2)} s` : us >= 1000 ? `${(us / 1000).toFixed(us >= 1e4 ? 0 : 1)} ms` : `${us.toFixed(us < 10 ? 1 : 0)} µs`;
+const sentence = (s) => s ? s.charAt(0).toUpperCase() + s.slice(1) : "";
+
+// --------------------------------------------------------------- reading --
+function showRead(e) {
+  const b = state.hello.batch;
+  const set = (id, val, good) => { const el = $(id); el.textContent = val || "?"; el.className = good ? "" : "bad"; };
+  set("vLot", e.fields.lot, e.fields.lot === b.lot);
+  set("vExp", e.fields.exp, e.fields.exp === b.exp);
+  set("vSn", e.fields.sn, e.fields.sn && !/check digit/.test(e.reason));
+  const pass = e.verdict === "PASS";
+  $("verdict").textContent = pass ? "Pass" : "Reject";
+  $("verdict").className = "verdict " + (pass ? "pass" : "reject");
+  $("why").textContent = pass ? "" : shortWhy(e.reason);
+  const ms = e.ocr.ok ? e.ocr.ms : 0;
+  $("budget").classList.toggle("late", !e.in_time);
+  $("budget").firstElementChild.style.width = `${Math.min(100, 100 * ms / state.transit)}%`;
+  $("ocrMs").textContent = `${ms.toFixed(0)} ms`;
+}
+// "lot K7Q2219 does not match batch K7Q2291" -> "Wrong lot"
+function shortWhy(r) {
+  if (!r) return "";
+  if (/^lot/.test(r)) return "Wrong lot";
+  if (/^exp/.test(r)) return "Wrong expiry";
+  if (/check digit/.test(r)) return "Bad check digit";
+  if (/unreadable/.test(r)) return "Unreadable";
+  if (/gate fired late/.test(r)) return "Gate late, not checked";
+  return sentence(r);
+}
+
+function drawCam() {
+  const c = $("cam"), g = c.getContext("2d");
+  g.fillStyle = C.belt; g.fillRect(0, 0, c.width, c.height);
+  const e = state.current; if (!e) return;
+  const im = img(e.label); if (!im.complete || !im.naturalWidth) return;
+  const sx = c.width / im.naturalWidth, sy = c.height / im.naturalHeight;
+  g.drawImage(im, 0, 0, c.width, c.height);
+  const roi = state.hello.roi;
+  g.strokeStyle = "rgba(30,35,33,.5)"; g.lineWidth = 1.5; g.setLineDash([6, 5]);
+  g.strokeRect(roi[0] * c.width, roi[1] * c.height, roi[2] * c.width, roi[3] * c.height); g.setLineDash([]);
+  const bad = e.verdict !== "PASS";
+  for (const w of (e.ocr.words || [])) {
+    if (!/[A-Za-z0-9]/.test(w.t)) continue;
+    const x = w.x * sx - 3, y = w.y * sy - 3, ww = w.w * sx + 6, hh = w.h * sy + 6;
+    g.strokeStyle = w.conf < 60 ? C.caution : bad ? C.alarm : C.ink; g.lineWidth = 2; g.strokeRect(x, y, ww, hh);
+  }
+}
+
+// --------------------------------------------------------- priority list --
+function rungs() {
+  const p = state.hello.prio, qnx = /^QNX/.test(state.hello.system), s = state.stats || {};
+  const list = [
+    { k: "gate", p: p.gate, name: "Gate", s: state.stress === 2 ? "starved" : "" },
+    { k: "cam", p: p.camera, name: "Camera", s: "" },
+    { k: "web", p: p.web, name: "Web", s: "" },
+    { k: "load", p: state.stress === 2 ? p.bug : p.stress, name: "Load", s: state.stress ? "spinning" : "" },
+    { k: "ocr", p: p.ocr, name: "OCR", s: s.ocr_queue ? `${s.ocr_queue} queued` : "" },
+  ];
+  if (qnx) list.push({ k: "ext", p: 21, name: "io-sock", s: "" });
+  return list.sort((a, b) => b.p - a.p);
+}
+function buildLadder() {
+  const l = $("ladder"); l.innerHTML = "";
+  for (const r of rungs()) {
+    const d = document.createElement("div");
+    d.className = `rung ${r.k}`; d.id = `r-${r.k}`;
+    d.innerHTML = `<span class="p"></span><span>${r.name}</span><span class="s"></span>`;
+    l.appendChild(d);
+  }
+  placeLadder();
+}
+function placeLadder() {
+  if (!state.hello || !$("r-gate")) return;
+  rungs().forEach((r, i) => {
+    const d = $(`r-${r.k}`); d.style.top = `${i * 30}px`;
+    d.querySelector(".p").textContent = r.p; d.querySelector(".s").textContent = r.s;
+  });
+  $("r-load").classList.toggle("on", state.stress === 1);
+  $("r-load").classList.toggle("bug", state.stress === 2);
+}
+
+// -------------------------------------------------------------- the line --
+function drawLine(now) {
+  const c = $("line"), dpr = window.devicePixelRatio || 1, W = c.clientWidth, H = c.clientHeight;
+  if (c.width !== Math.round(W * dpr) || c.height !== Math.round(H * dpr)) { c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); }
+  const g = c.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+  const k = Math.max(0.9, Math.min(1.4, H / 300)); // scale the machine with the space it gets
+  const beltY = Math.round(H * 0.6), top = Math.round(H * 0.12);
+  const x0 = Math.round(W * 0.15), xg = Math.round(W * 0.64), xEnd = W - 28;
+  const speed = (xg - x0) / state.transit; // px per ms
+  const s = state.stats || {};
+  const stalled = state.stress === 2;
+
+  // legs
+  g.fillStyle = C.rule;
+  for (let x = 60; x < W - 40; x += 260) if (Math.abs(x - xg) > 90) g.fillRect(x, beltY + 30, 10, H - beltY - 30);
+
+  // rollers
+  const rr = 9, ang = (now * speed) / rr;
+  for (let x = 34; x < xEnd; x += 34) {
+    if (Math.abs(x - xg) < 44) continue;
+    g.fillStyle = C.ink2; g.beginPath(); g.arc(x, beltY + 18, rr, 0, 7); g.fill();
+    g.strokeStyle = C.ground; g.lineWidth = 1.5; g.beginPath();
+    g.moveTo(x + Math.cos(ang) * (rr - 2), beltY + 18 + Math.sin(ang) * (rr - 2));
+    g.lineTo(x - Math.cos(ang) * (rr - 2), beltY + 18 - Math.sin(ang) * (rr - 2)); g.stroke();
+  }
+  // belt, with a gap for the gate flap
+  g.fillStyle = C.belt;
+  g.fillRect(20, beltY, xg - 60, 8); g.fillRect(xg + 40, beltY, xEnd - xg - 40, 8);
+  g.fillStyle = "rgba(211,214,208,.16)";
+  const off = (now * speed) % 18;
+  for (let x = 20 + off; x < xEnd; x += 18) if (x < xg - 40 || x > xg + 40) g.fillRect(x, beltY + 2, 6, 2);
+
+  // reject bin with its count
+  const binY = beltY + 44, binH = Math.max(46, H - binY - 6);
+  g.fillStyle = C.panel; g.fillRect(xg - 58, binY, 116, binH);
+  g.strokeStyle = C.ink; g.lineWidth = 2; g.strokeRect(xg - 58, binY, 116, binH);
+  g.fillStyle = C.ink; g.textAlign = "center";
+  g.font = `700 condensed ${Math.min(34, binH - 10)}px ${FONT}`;
+  g.fillText(String(s.rejected ?? 0), xg, binY + Math.min(40, binH - 10));
+
+  // gate flap, hinged on its left end; drops when a carton is rejected
+  let lastReject = -1e9;
+  for (const p of state.parts.values()) if (p.status === "reject" && p.gateAt > lastReject) lastReject = p.gateAt;
+  const open = Math.max(0, 1 - Math.abs((now - lastReject) - 300) / 300);
+  g.save(); g.translate(xg - 40, beltY + 4); g.rotate(open * 0.7);
+  g.fillStyle = stalled ? C.alarm : C.ink; g.fillRect(0, -4, 80, 8); g.restore();
+  // actuator
+  g.fillStyle = stalled ? C.alarm : C.ink;
+  g.fillRect(xg - 22, top, 44, 30); g.fillRect(xg - 3, top + 30, 6, beltY - top - 56);
+
+  // camera gantry
+  g.fillStyle = C.ink;
+  g.fillRect(x0 - 70, top - 8, 6, beltY - top + 8); g.fillRect(x0 - 70, top - 8, 90, 6);
+  g.fillRect(x0 - 16, top - 2, 32, 26);
+  const flash = Math.max(0, 1 - (now - state.flashAt) / 260);
+  g.fillStyle = `rgba(255,255,255,${0.12 + flash * 0.55})`;
+  g.beginPath(); g.moveTo(x0 - 10, top + 24); g.lineTo(x0 + 10, top + 24); g.lineTo(x0 + 34, beltY - 2); g.lineTo(x0 - 34, beltY - 2); g.closePath(); g.fill();
+
+  // shipped count on a post at the exit, level with the bin's count
+  g.fillStyle = C.ink; g.fillRect(xEnd - 4, beltY + 8, 4, H - beltY - 8);
+  g.textAlign = "right"; g.font = `700 condensed 34px ${FONT}`;
+  g.fillText(String(s.passed ?? 0), xEnd - 12, binY + 36);
+  if (s.escapes) {
+    g.fillStyle = C.alarm; g.font = `700 14px ${FONT}`;
+    g.fillText(`${s.escapes} bad shipped`, xEnd - 12, binY + 56);
+  }
+  g.textAlign = "left";
+
+  // cartons
+  const cw = Math.round(58 * k), ch = Math.round(44 * k);
+  for (const p of state.parts.values()) {
+    const age = now - p.born;
+    let x = x0 + age * speed, y = beltY - ch, rot = 0, alpha = 1;
+    if (p.status === "reject" && p.gateAt) {
+      const t = (now - p.gateAt) / 600;
+      x = xg + Math.min(t, 1) * 6; y = beltY - ch + Math.pow(Math.min(t, 1.4), 2) * 110; rot = Math.min(t, 1) * 0.5;
+      alpha = t > 1.1 ? Math.max(0, 1 - (t - 1.1) * 3) : 1;
+    }
+    if (x > xEnd + 20) alpha = 0;
+    else if (x > xEnd - 40) alpha = Math.min(alpha, (xEnd + 20 - x) / 60);
+    if (alpha <= 0 || x < -cw) continue;
+    g.save(); g.globalAlpha = alpha; g.translate(x, y + ch / 2); g.rotate(rot);
+    g.fillStyle = C.kraft; g.fillRect(-cw / 2, -ch / 2, cw, ch);
+    g.fillStyle = "rgba(0,0,0,.12)"; g.fillRect(-cw / 2, -ch / 2, cw, 5);
+    g.fillStyle = "#f4f4f1"; g.fillRect(-cw / 2 + 8, -ch / 2 + 11, cw - 16, ch - 19);
+    g.scale(k, k);
+    g.lineWidth = 2.5; g.lineCap = "round";
+    if (p.status === "good" || p.status === "pass") {
+      g.strokeStyle = C.ink; g.beginPath(); g.moveTo(-7, 3); g.lineTo(-2, 8); g.lineTo(8, -3); g.stroke();
+    } else if (p.status === "bad" || p.status === "reject") {
+      g.strokeStyle = C.alarm; g.beginPath(); g.moveTo(-6, -3); g.lineTo(6, 9); g.moveTo(6, -3); g.lineTo(-6, 9); g.stroke();
+    } else if (p.status === "missed") {
+      g.fillStyle = C.caution; g.fillRect(-21, -11, 42, 25);
+      g.fillStyle = C.ink; g.font = `800 16px ${FONT}`; g.textAlign = "center"; g.fillText("?", 0, 9);
+    } else if (age * speed > (xg - x0) * 0.55) {
+      g.fillStyle = C.ink2; // still being read
+      for (let i = 0; i < 3; i++) { g.globalAlpha = alpha * (0.3 + 0.7 * ((Math.floor(now / 200) + i) % 3 === 0)); g.fillRect(-9 + i * 7, 2, 4, 4); }
+    }
+    g.restore();
+    g.globalAlpha = 1; g.textAlign = "left";
+  }
+  requestAnimationFrame(drawLine);
+}
+
+// ---------------------------------------------------- gate delay chart --
+function drawLat() {
+  const c = $("lat"), dpr = window.devicePixelRatio || 1, W = c.clientWidth, H = c.clientHeight;
+  if (c.width !== Math.round(W * dpr)) { c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); }
+  const g = c.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+  const L = 40, Y = (us) => H - 6 - (Math.log10(Math.max(1, us)) / 7) * (H - 14);
+  g.font = `400 12px ${FONT}`; g.textAlign = "right";
+  for (const [us, t] of [[10, "10 µs"], [1000, "1 ms"], [1e6, "1 s"]]) {
+    g.fillStyle = C.ink2; g.fillText(t, L - 8, Y(us) + 4);
+    g.fillStyle = C.rule; g.fillRect(L, Y(us), W - L, 1);
+  }
+  g.textAlign = "left";
+  const tick = state.hello ? state.hello.tick_us : 1000;
+  const n = state.lat.length, dx = (W - L) / 239;
+  for (let i = 1; i < n; i++) {
+    const xa = L + (240 - n + i - 1) * dx, a = state.lat[i - 1], b = state.lat[i];
+    g.strokeStyle = Math.max(a, b) > tick ? C.alarm : C.ink; g.lineWidth = 2;
+    g.beginPath(); g.moveTo(xa, Y(a)); g.lineTo(xa + dx, Y(b)); g.stroke();
+  }
+}
+
+// -------------------------------------------------------------- controls --
+const post = (url) => SIM.post(url);
+$("m0").onclick = () => post("/api/stress?level=0");
+$("m1").onclick = () => post("/api/stress?level=1");
+$("m2").onclick = () => post("/api/stress?level=2");
+$("reset").onclick = () => { state.lat = []; $("log").innerHTML = ""; post("/api/reset"); };
+$("speed").oninput = (ev) => { $("speedTxt").textContent = `${ev.target.value} ms`; };
+$("speed").onchange = (ev) => post(`/api/period?ms=${ev.target.value}`);
+window.addEventListener("resize", drawLat);
+
+
+// ------------------------------------------------------------ simulation --
+// This copy of the dashboard runs without QNX: the line below is simulated in
+// the browser. Label text is what Tesseract read on QNX 8.0 (tests/expected),
+// and the timing model follows the run in evidence/linecheck-stats.json.
+const SIM = (() => {
+  const HELLO = {type: "hello", system: "QNX 8.0.0 (simulated) x86pc", tesseract: "5.5.5", cpus: 2, tick_us: 1000,
+    period_ms: 1500, transit_ms: 3500, workers: 2, rt: true, labels: 24, roi: [0.03, 0.4, 0.68, 0.45],
+    batch: {product: "AMOXICILLIN 500 mg", lot: "K7Q2291", exp: "2027-08"},
+    prio: {gate: 60, camera: 50, web: 40, stress: 15, bug: 70, ocr: 10}};
+  let data = null, t0 = 0, id = 0, nextPart = 0, stress = 0, bugUntil = 0, frozenSince = -1;
+  let period = 1500, jobs = [], parts = [], winMax = 0, lateMax = 0, misses = 0, lastStats = 0, lastTick = 0;
+  const emit = (e) => handle(e);
+  const ln = (med, p95) => med * Math.exp(Math.log(p95 / med) / 1.645 * gauss());
+  function gauss() { let u = 0, v = 0; while (!u) u = Math.random(); while (!v) v = Math.random();
+    return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
+  const asDigit = (c) => ({O: "0", Q: "0", D: "0", U: "0", I: "1", L: "1", "|": "1", "!": "1", T: "1", J: "1",
+    Z: "2", S: "5", G: "6", b: "6", B: "8"})[c] || c;
+  function fields(text) {
+    const f = {lot: "", exp: "", sn: ""};
+    for (const raw of text.split("\n")) {
+      const up = raw.toUpperCase().replace(/^[ \t|:;.,'"]+/, "");
+      const m = up.match(/^[A-Z0-9]+/); if (!m) continue;
+      const key = m[0], rest = up.slice(key.length);
+      if (key.length < 2 || key.length > 4) continue;
+      if (key[0] === "L" || key[0] === "1") { const v = rest.replace(/[^A-Z0-9]/g, ""); if (!f.lot) f.lot = v; }
+      else if (key[0] === "E" || key[0] === "F") { const v = [...rest].map(asDigit).filter((c) => /\d/.test(c)).join("");
+        if (v.length === 6 && !f.exp) f.exp = v.slice(0, 4) + "-" + v.slice(4); }
+      else if (key[0] === "S" || key[0] === "5") { const v = [...rest].map(asDigit).filter((c) => /\d/.test(c)).join("");
+        if (v.length === 7 && !f.sn) f.sn = v.slice(0, 6) + "-" + v.slice(6); }
+    }
+    return f;
+  }
+  function luhn(sn) { if (sn.length !== 8) return false; let t = 0;
+    for (let i = 5, k = 0; i >= 0; --i, ++k) { let d = +sn[i]; if (k % 2 === 0) { d *= 2; if (d > 9) d -= 9; } t += d; }
+    return (10 - t % 10) % 10 === +sn[7]; }
+  function inspect(f) {
+    const b = HELLO.batch, miss = ["lot", "exp", "sn"].filter((k) => !f[k]).map((k) => k.toUpperCase());
+    if (miss.length) return "print unreadable: " + miss.join(" ");
+    if (f.lot !== b.lot) return `lot ${f.lot} does not match batch ${b.lot}`;
+    if (f.exp !== b.exp) return `expiry ${f.exp} does not match batch ${b.exp}`;
+    if (!luhn(f.sn)) return `serial ${f.sn}: check digit invalid`;
+    return "";
+  }
+  function setStress(level, now) {
+    stress = level;
+    if (level === 2) bugUntil = now + 3000;
+    emit({type: "note", msg: level === 0 ? "stress: off" : level === 1 ? "CPU hogs below the gate (prio 15)"
+      : "PRIORITY BUG: CPU hogs above the gate (prio 70) for 3 s"});
+  }
+  function step() {
+    const now = performance.now();
+    if (!data) return;
+    const dt = Math.min(100, now - lastTick); lastTick = now;
+    if (stress === 2 && now >= bugUntil) setStress(0, now);
+    // camera
+    if (now >= nextPart) {
+      const L = data.labels[id % data.labels.length];
+      const p = {id: ++id, L, born: now, gateAt: now + HELLO.transit_ms, verdict: null, done: false};
+      parts.push(p); jobs.push({p, need: ln(760, 1740), got: 0});
+      emit({type: "part", id: p.id, label: L.label});
+      nextPart = now + period;
+    }
+    // OCR workers at priority 10: any CPU load above them takes the CPUs
+    const share = stress === 0 ? 1 : 0;
+    for (const j of jobs.slice(0, HELLO.workers)) {
+      j.got += dt * share;
+      if (j.got >= j.need) {
+        const p = j.p, f = fields(p.L.text), reason = inspect(f), inTime = now < p.gateAt;
+        if (inTime) p.verdict = reason ? "REJECT" : "PASS";
+        p.done = true;
+        emit({type: "ocr", id: p.id, label: p.L.label, verdict: reason ? "REJECT" : "PASS", reason, in_time: inTime,
+          fields: f, ocr: {ok: true, ms: j.need, words: p.L.words}});
+      }
+    }
+    jobs = jobs.filter((j) => !j.p.done && now < j.p.gateAt + 4000);
+    // gate at priority 60: only a load above it stops it
+    if (stress === 2) {
+      if (frozenSince < 0) frozenSince = now;
+      winMax = Math.max(winMax, (now - frozenSince) * 1000);
+      for (const p of parts) if (p.gateAt <= now) p.frozen = true;
+    }
+    else {
+      if (frozenSince >= 0) frozenSince = -1;
+      winMax = Math.max(winMax, Math.random() < 0.02 ? 40 + Math.random() * 300 : 2 + Math.random() * 14);
+      while (parts.length && parts[0].gateAt <= now) {
+        // a carton that reached the gate while it was frozen has slid past the reject arm
+        const p = parts.shift(), missed = !!p.frozen;
+        const lateUs = missed ? (now - p.gateAt) * 1000 : 2 + Math.random() * 14;
+        if (missed) misses++;
+        const pass = missed || p.verdict === "PASS", exp = p.L.expected === "PASS";
+        emit({type: "gate", id: p.id, action: missed ? "MISSED" : pass ? "PASS" : "REJECT",
+          why: missed ? "gate fired late: carton went through unchecked"
+            : p.verdict === null ? "no verdict in time (fail safe)" : inspect(fields(p.L.text)),
+          late_us: lateUs, expected: p.L.expected, correct: pass === exp});
+      }
+    }
+    lateMax = Math.max(lateMax, winMax);
+    if (now - lastStats >= 250) {
+      emit({type: "stats", late_win_max_us: winMax, late_max_us: lateMax, gate_misses: misses,
+        ocr_queue: Math.max(0, jobs.length - HELLO.workers), stress, period_ms: period});
+      winMax = 0; lastStats = now;
+    }
+  }
+  return {
+    async start() {
+      data = await (await fetch("labels.json")).json();
+      emit(HELLO); t0 = lastTick = performance.now(); nextPart = t0 + 300;
+      setInterval(step, 5);
+    },
+    post(url) {
+      const now = performance.now(), u = new URL(url, location.href), q = u.searchParams;
+      if (u.pathname.endsWith("/api/stress")) setStress(+q.get("level"), now);
+      else if (u.pathname.endsWith("/api/period")) period = +q.get("ms");
+      else if (u.pathname.endsWith("/api/reset")) { lateMax = 0; misses = 0; }
+      return Promise.resolve();
+    },
+  };
+})();
+
+connect();
+requestAnimationFrame(drawLine);
+</script>
+</body>
+</html>
