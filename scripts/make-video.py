@@ -393,7 +393,7 @@ def pill(g, x, y, s, size=34, bg="belt", fg="label", a=1.0, accent="caution", an
     return w, h
 
 
-def callout(g, t, t0, target, at, s, t1=None, col="caution", size=34, anchor="l"):
+def callout(g, t, t0, target, at, s, t1=None, col="caution", size=38, anchor="l"):
     """Ring on target, leader line, then a chip at `at`."""
     k = eo(p(t, t0, 0.35))
     if t1 is not None:
@@ -1034,7 +1034,7 @@ class Video:
     def line_below(self, g, t):
         D = self.DASH
         self.dashboard(g, t, tmap(t, [(108.55, self.m["dash"]["below"] - 1.0)]))
-        callout(g, t, 109.3, D["load"], (1380, 600), "Every CPU maxed out, below the gate", t1=113.2)
+        callout(g, t, 109.3, D["load"], (1380, 600), "Every CPU maxed out", t1=113.2)
         callout(g, t, 111.0, D["label"], (420, 600), "OCR slows down", t1=118.7)
         callout(g, t, 112.5, D["bin"], (1330, 470), "Rejected for a recheck", t1=115.6, col="alarm")
         callout(g, t, 115.9, D["flap"], (1330, 180), "Nothing unchecked ships", t1=118.7)
@@ -1062,7 +1062,7 @@ class Video:
         callout(g, t, 124.5, D["top"], (1380, 600), "Load ranked above the gate", t1=127.5, col="alarm")
         callout(g, t, 127.7, D["delay"], (1420, 560), "Gate gets no CPU time", t1=134.1, col="alarm")
         callout(g, t, 129.5, D["gate"], (760, 150), "Frozen for seconds", t1=134.1, col="alarm", anchor="r")
-        callout(g, t, 131.1, D["belt"], (1400, 470), "Cartons pass unchecked", t1=134.1, col="alarm")
+        callout(g, t, 131.1, (1845, 470), (1380, 300), "Cartons pass unchecked", t1=134.1, col="alarm")
 
     def ontop(self, g, t):
         g.fill("ground")
@@ -1174,7 +1174,7 @@ class Video:
         g.line([(90 + 780 * sc + 10, 493), (640 - 20, 493)], "caution", 6, ka)
         g.poly([(632, 493), (606, 478), (606, 508)], "caution", ka)
         pill(g, 90, 300, "Image in", 38, a=ka)
-        pill(g, 1840, 1000, "Text out", 38, a=eo(p(t, 157.8, 0.4)), anchor="r")
+        pill(g, 1000, 352, "Text out", 38, a=eo(p(t, 157.9, 0.4)))
 
     # ---------------------------------------------------------------- S8 --
     def tests(self, g, t):
