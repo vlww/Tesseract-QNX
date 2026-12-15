@@ -170,7 +170,7 @@ def term_type(s, cmd, delay=55):
 
 def main():
     os.makedirs(OUT, exist_ok=True)
-    ip = qnx_ip()
+    ip = os.environ.get("QNX_IP") or qnx_ip()
     dash = f"http://{ip}:8080/"
     print("QNX at", ip)
     # QNX console: known directory, clean screen
