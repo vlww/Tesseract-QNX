@@ -172,14 +172,21 @@ def main():
     os.makedirs(OUT, exist_ok=True)
     ip = os.environ.get("QNX_IP") or qnx_ip()
     dash = f"http://{ip}:8080/"
-    print("QNX at", ip)
+    print("QNX at", ip, flush=True)
     # QNX console: known directory, clean screen
     sh("tmux send-keys -t qnx '' Enter 'cd /data/tesseract-qnx' Enter 'clear' Enter")
-    ttyd = subprocess.Popen(["ttyd", "-W", "-p", "7681", "-i", "127.0.0.1",
+    ttyd = subprocess.Popen(["ttyd", "-W", "-p", "7681", "-i", "lo",
                              "-t", "fontSize=30", "-t", "fontFamily=DejaVu Sans Mono",
                              "-t", 'theme={"background":"#2e3431","foreground":"#e2e4df","cursor":"#d99c17"}',
                              "tmux", "attach", "-t", "qnx"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    time.sleep(2)
+    for _ in range(20):
+        try:
+            urllib.request.urlopen(TTYD, timeout=1)
+            break
+        except Exception:
+            time.sleep(0.5)
+    else:
+        sys.exit("ttyd did not start on " + TTYD)
     segs = []
     try:
         with sync_playwright() as p:
